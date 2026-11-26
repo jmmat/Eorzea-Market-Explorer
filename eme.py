@@ -134,7 +134,10 @@ def get_market_data(item_id, world):
 
         item_recent_history = universalis_data["recentHistory"]
         item_current_listings = universalis_data["listings"]
-
+        cheapest_listing = universalis_data["minPrice"] if item_current_listings else "---"
+        average_sale_price = round(universalis_data["averagePrice"], 2) if item_recent_history else "---"
+        sales_per_day = round(universalis_data["regularSaleVelocity"], 2) if universalis_data["regularSaleVelocity"] is not None else "---"
+        
         format_hq(item_recent_history)
         format_hq(item_current_listings)
         format_time(item_recent_history)
@@ -146,6 +149,9 @@ def get_market_data(item_id, world):
             "item_recent_history": item_recent_history,
             "item_current_listings": item_current_listings,
             "item_id": item_id,
+            "cheapest_listing": cheapest_listing,
+            "average_sale_price": average_sale_price,
+            "sales_per_day": sales_per_day
         }
 
     except requests.exceptions.Timeout:

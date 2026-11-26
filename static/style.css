@@ -217,7 +217,7 @@ th {
   color: var(--eme-text);
 }
 
-.search-results-header {
+.search-results-header{
   font-size: x-large;
   text-align: center;
   text-decoration: underline;
@@ -244,6 +244,50 @@ th {
   border: 1px solid var(--eme-border);
   border-radius: var(--eme-radius);
   box-sizing: border-box;
+}
+
+.market-snapshot {
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  box-sizing: border-box;
+  margin-left: auto;
+  margin-right: auto;
+  gap: 1rem;
+  width: 97.5%;
+  padding: 0.5rem;
+}
+
+.market-snapshot-header {
+  font-size: 1.25rem;
+  text-align: center;
+  color: var(--eme-gold);
+  font-family: 'Marcellus', serif;
+  font-weight: 400;
+  margin-top: 1rem;
+  margin-bottom: 0rem;
+}
+
+.market-snapshot-panel {
+  padding: 0.5rem;
+  border: 1px solid var(--eme-border);
+  background-color: var(--eme-panel-raised);
+}
+
+.market-snapshot-panel-header {
+  font-size: 0.9rem;
+  text-align: center;
+  color: var(--eme-text);
+  font-family: 'Marcellus', serif;
+  font-weight: 400;
+}
+
+.market-snapshot-panel-value {
+  font-size: 1.25rem;
+  text-align: center;
+  color: var(--eme-text);
+  font-family: 'Inter', sans-serif;
+  font-weight: 500;
 }
 
 .tables {

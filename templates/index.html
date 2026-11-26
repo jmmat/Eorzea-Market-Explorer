@@ -99,6 +99,23 @@
                         <h2 class="search-header">{{searched_item}} ({{searched_world}})</h2>
                     </div>
 
+                    <h2 class="market-snapshot-header">Market Snapshot</h2>
+                    <div class="market-snapshot">
+                        <div class="market-snapshot-panel">
+                            <h3 class="market-snapshot-panel-header">Lowest Price</h3>
+                            <p class="market-snapshot-panel-value">{{cheapest_listing}}</p>
+                        </div>
+                        <div class="market-snapshot-panel">
+                            <h3 class="market-snapshot-panel-header">Average Price Sold</h3>
+                            <p class="market-snapshot-panel-value">{{average_sale_price}}</p>
+                        </div>
+                        <div class="market-snapshot-panel">
+                            <h3 class="market-snapshot-panel-header">Sales per day</h3>
+                            <p class="market-snapshot-panel-value">{{sales_per_day}}</p>
+                        </div>
+                    </div>
+
+
                     <div class="tables">
                         <div class="current-listings-section">
                             <h3 class="search-results-header">Current Listings</h3>
