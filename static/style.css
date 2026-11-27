@@ -290,6 +290,15 @@ th {
   font-weight: 500;
 }
 
+.market-trends {
+  width: 90%;
+  margin: 1rem auto;
+  padding: 1rem;
+  box-sizing: border-box;
+  border: 1px solid var(--eme-border);
+  background-color: var(--eme-panel-raised);
+}
+
 .tables {
   display: flex;
   flex-direction: row;

@@ -196,11 +196,16 @@
                             {% endif %}
                         </div>
                     </div>
+                    <div class="market-trends">
+                        <h2>Sale Price History</h2>
+                        <canvas id="sale-price-chart" width="400" height="200"></canvas>
+                    </div>
                 {% endif %}
             </div>
         {% endif %}
     </div>
 {% if not partial %}
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.6.1/dist/chart.umd.min.js"></script>
     <script src="{{ url_for('static', filename='script.js') }}"></script>
 </body>
 </html>

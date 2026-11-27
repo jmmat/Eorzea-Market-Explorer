@@ -91,6 +91,25 @@ def format_hq(entries):
         else:
             entry["hq"] = "NQ"
 
+def get_price_history(item_id, world):
+    start = perf_counter()
+
+    history_response = requests.get(
+        f"https://universalis.app/api/v2/history/{world}/{item_id}",
+        params={
+            "entriesToReturn": 100,
+            "entriesWithin": 604800
+        },
+        timeout=10
+    )
+
+    print(f"Universalis price history request took {perf_counter() - start:.3f} seconds")
+
+    history_response.raise_for_status()
+    history_data = history_response.json()
+
+    return history_data["entries"]
+
 
 def get_market_data(item_id, world):
     try:
@@ -256,6 +275,24 @@ def random_item():
     result = get_market_data(random_item_id, random_world)
 
     return render_market_page(**result)
+
+
+@app.route("/price-history/<world>/<int:item_id>")
+def price_history(world, item_id):
+    try:
+        history = get_price_history(item_id, world)
+        return jsonify(history)
+
+    except requests.exceptions.Timeout:
+        return jsonify({"error": "Request timed out"}), 504
+
+    except requests.exceptions.RequestException as error:
+        print(f"Price history request failed: {error}")
+        return jsonify({"error": "Could not retrieve price history"}), 502
+
+    except (KeyError, TypeError) as error:
+        print(f"Unexpected price history data: {error}")
+        return jsonify({"error": "Invalid price history response"}), 502
 
 if __name__ == "__main__":
     app.run()

@@ -1,4 +1,6 @@
 /*
+ * global Chart
+ *
  * Fetches and updates market content dynamically without
  * reloading the entire webpage.
  */
@@ -54,6 +56,8 @@ function replaceMarket(market) {
         throw new Error("The current market content is missing.");
     }
     currentMarket.replaceWith(market); 
+    initPriceChart();
+    loadPriceHistory();
 }
 
 async function loadMarket(url, addHistory = true) {
@@ -106,6 +110,26 @@ async function loadMarket(url, addHistory = true) {
             setMarketLoading(false, status?.textContent || "");  // Set the loading state to false and update the status message
         }
     }
+}
+
+function initPriceChart() {
+    const canvas = document.getElementById("sale-price-chart");
+
+    if (!canvas) {
+        return;
+    }
+
+    new Chart(canvas, {
+        type: "line",
+        data: {
+            labels: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+            datasets: [{
+                label: "Sale Price (Gil)",
+                data: [1200, 1500, 1100, 1800, 1600],
+                borderColor: "#58c8f5"
+            }]
+        }
+    });
 }
 
 // Listen on document because the search form is replaced after each request
@@ -211,6 +235,53 @@ async function toggleHistory(button) {
     }
 }
 
+async function loadPriceHistory() {
+    const section = document.querySelector(".sale-history-section");
+
+    if (!section) {
+        return;
+    }
+
+    try {
+        const response = await fetch(`/price-history/${section.dataset.world}/${section.dataset.itemId}`);
+
+        if (!response.ok) {
+            throw new Error("Failed to retrieve price history");
+        }
+
+        const sales = await response.json();
+
+        updatePriceChart(sales);
+
+        console.log("Price history:", sales);
+
+    } catch (error) {
+        console.error("Price history error:", error);
+    }
+}
+
+function updatePriceChart(sales) {
+    const chart = window.Chart.getChart("sale-price-chart");
+
+    if (!chart) {
+        return;
+    }
+
+    // uses spread operator to make a copy of the sales array to sort by time (js sort() modifies original array)
+    const sortedSales = [...sales].sort((a, b) => a.timestamp - b.timestamp);
+
+    // converts each Unix timestamp to a readable date
+    chart.data.labels = sortedSales.map(sale =>
+        new Date(sale.timestamp * 1000).toLocaleString()
+    );
+
+    chart.data.datasets[0].data = sortedSales.map(sale =>
+        sale.pricePerUnit
+    );
+
+    chart.update();
+}
+
 window.addEventListener("popstate", (event) => {
     if (activeMarketRequest) {
         activeMarketRequest.abort();
@@ -225,3 +296,6 @@ window.addEventListener("popstate", (event) => {
         loadMarket(window.location.href, false);
     }
 });
+
+initPriceChart();
+loadPriceHistory();
