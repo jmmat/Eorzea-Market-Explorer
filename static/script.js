@@ -267,6 +267,26 @@ function updatePriceChart(sales) {
         return;
     }
 
+    if(sales.length === 0){
+        chart.data.labels = [];
+        chart.data.datasets[0].data = [];
+        chart.options.plugins.title = {
+            display: true,
+            text: "No recorded sales in the last 7 days.",
+            color: "#a8b5c9",
+            font: {size: 16},
+            padding: 20
+        };
+
+        chart.update()
+        return;
+    }
+
+    // hide message when sales exist
+    chart.options.plugins.title = {
+        display: false
+    };
+
     // uses spread operator to make a copy of the sales array to sort by time (js sort() modifies original array)
     const sortedSales = [...sales].sort((a, b) => a.timestamp - b.timestamp);
 

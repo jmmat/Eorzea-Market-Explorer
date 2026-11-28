@@ -91,7 +91,7 @@ def format_hq(entries):
         else:
             entry["hq"] = "NQ"
 
-def get_price_history(item_id, world):
+def get_price_history(item_id, world, days=7):
     start = perf_counter()
 
     history_response = requests.get(
@@ -280,7 +280,7 @@ def random_item():
 @app.route("/price-history/<world>/<int:item_id>")
 def price_history(world, item_id):
     try:
-        history = get_price_history(item_id, world)
+        history = get_price_history(item_id, world, 7)
         return jsonify(history)
 
     except requests.exceptions.Timeout:
