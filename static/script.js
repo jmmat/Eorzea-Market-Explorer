@@ -7,6 +7,7 @@
 // search and random results are requested from Flask.
 const marketSelector = ".market-content";
 let activeMarketRequest = null;
+let activePriceHistoryRequest = null;
 
 // Manually save the market panel so the Back button can restore it without a reload.
 const initialMarket = document.querySelector(marketSelector);
@@ -264,14 +265,25 @@ async function toggleHistory(button) {
 }
 
 async function loadPriceHistory(days = 7) {
+    // Cancel any previous price-history request before starting a new one
+    if(activePriceHistoryRequest){
+        activePriceHistoryRequest.abort();
+    }
+
     const section = document.querySelector(".sale-history-section");
 
     if (!section) {
+        activePriceHistoryRequest = null;
         return;
     }
 
+    const controller = new AbortController();
+    activePriceHistoryRequest = controller;
+
     try {
-        const response = await fetch(`/price-history/${section.dataset.world}/${section.dataset.itemId}?days=${days}`);
+        const response = await fetch(`/price-history/${section.dataset.world}/${section.dataset.itemId}?days=${days}`,
+            {signal: controller.signal}
+        );
 
         if (!response.ok) {
             throw new Error("Failed to retrieve price history");
@@ -279,12 +291,25 @@ async function loadPriceHistory(days = 7) {
 
         const sales = await response.json();
 
+        // Do not update the chart for a cancelled request or a replaced item
+        if (controller.signal.aborted || !section.isConnected) {
+            return;
+        }
+        
         updatePriceChart(sales, days);
 
         console.log("Price history:", sales);
 
     } catch (error) {
-        console.error("Price history error:", error);
+        // A cancelled request is expected, not a failure to report
+        if(error.name !== "AbortError" && !controller.signal.aborted){
+            console.error("Price history error:", error);
+        }
+    } finally {
+        // An old request must not clear the newer request's controller
+        if(activePriceHistoryRequest === controller) {
+            activePriceHistoryRequest = null;
+        }
     }
 }
 
