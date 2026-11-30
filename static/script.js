@@ -171,6 +171,23 @@ document.addEventListener("click", (event) => {
     }
 });
 
+document.addEventListener("click", (event) => {
+    const button = event.target.closest(".period-button");
+
+    if(!button){
+        return;
+    }
+
+    const controls = button.closest(".chart-period-controls");
+    const days = Number(button.dataset.days);
+
+    controls.querySelectorAll(".period-button").forEach(periodButton => {
+        periodButton.classList.toggle("active", periodButton === button);
+    });
+
+    loadPriceHistory(days);
+})
+
 async function toggleHistory(button) {
     const saleHistory = button.closest(".sale-history-section");
     const saleHistoryBody = saleHistory?.querySelector("#sale-history-body");
@@ -246,7 +263,7 @@ async function toggleHistory(button) {
     }
 }
 
-async function loadPriceHistory() {
+async function loadPriceHistory(days = 7) {
     const section = document.querySelector(".sale-history-section");
 
     if (!section) {
@@ -254,7 +271,7 @@ async function loadPriceHistory() {
     }
 
     try {
-        const response = await fetch(`/price-history/${section.dataset.world}/${section.dataset.itemId}`);
+        const response = await fetch(`/price-history/${section.dataset.world}/${section.dataset.itemId}?days=${days}`);
 
         if (!response.ok) {
             throw new Error("Failed to retrieve price history");
@@ -262,7 +279,7 @@ async function loadPriceHistory() {
 
         const sales = await response.json();
 
-        updatePriceChart(sales);
+        updatePriceChart(sales, days);
 
         console.log("Price history:", sales);
 
@@ -271,7 +288,7 @@ async function loadPriceHistory() {
     }
 }
 
-function updatePriceChart(sales) {
+function updatePriceChart(sales, days) {
     const chart = window.Chart.getChart("sale-price-chart");
 
     if (!chart) {
@@ -284,7 +301,7 @@ function updatePriceChart(sales) {
         chart.data.datasets[0].quantities = [];
         chart.options.plugins.title = {
             display: true,
-            text: "No recorded sales in the last 7 days.",
+            text: `No recorded sales in the last ${days} days.`,
             color: "#a8b5c9",
             font: {size: 16},
             padding: 20

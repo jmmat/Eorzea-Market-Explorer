@@ -196,10 +196,22 @@
                             {% endif %}
                         </div>
                     </div>
-                    <div class="market-trends">
-                        <h2>Sale Price History</h2>
+                    <section class="market-trends">
+                        <div class="chart-header">
+                            <h2>Sale Price History</h2>
+
+                            <div class="chart-period-controls">
+                                <button type="button" class="period-button active" data-days="7">7D</button>
+                                <button type="button" class="period-button" data-days="30">30D</button>
+                                <button type="button" class="period-button" data-days="90">90D</button>
+                                <button type="button" class="period-button" data-days="180">180D</button>
+                                <button type="button" class="period-button" data-days="365">1Y</button>
+                            </div>
+                        </div>
+
                         <canvas id="sale-price-chart" width="400" height="200"></canvas>
-                    </div>
+
+                    </section>
                 {% endif %}
             </div>
         {% endif %}

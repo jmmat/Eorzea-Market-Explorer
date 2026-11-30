@@ -281,7 +281,12 @@ def random_item():
 @app.route("/price-history/<world>/<int:item_id>")
 def price_history(world, item_id):
     try:
-        history = get_price_history(item_id, world, 30)
+        days = request.args.get("days", default=7, type=int)
+
+        if days not in (7, 30, 90, 180, 365):
+            return jsonify({"error": "Invalid time range"}), 400
+        
+        history = get_price_history(item_id, world, days)
         return jsonify(history)
 
     except requests.exceptions.Timeout:

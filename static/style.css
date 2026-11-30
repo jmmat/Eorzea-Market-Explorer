@@ -424,6 +424,46 @@ th {
   align-self: center;
 }
 
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.chart-period-controls {
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.25rem;
+
+  background-color: var(--eme-navy);
+  border: 1px solid var(--eme-border);
+  border-radius: 8px;
+}
+
+.period-button {
+  padding: 0.5rem 0.85rem;
+
+  background-color: transparent;
+  border: none;
+  border-radius: 6px;
+
+  color: var(--eme-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.period-button:hover {
+  background-color: var(--eme-panel-raised);
+  color: var(--eme-text);
+}
+
+.period-button.active {
+  background-color: var(--eme-crystal);
+  color: var(--eme-navy);
+}
+
 @media (max-width: 800px) {
   .tables {
     flex-direction: column;
@@ -471,5 +511,14 @@ th {
   .background-image {
     bottom: auto;
     height: calc(100lvh + 40px);
+  }
+
+  .chart-header {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .chart-period-controls {
+    align-self: flex-end;
   }
 }
