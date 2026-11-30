@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, jsonify
 from datetime import datetime
 from zoneinfo import ZoneInfo
+from statistics import median
 import requests
 import random
 from time import perf_counter
@@ -97,8 +98,8 @@ def get_price_history(item_id, world, days=7):
     history_response = requests.get(
         f"https://universalis.app/api/v2/history/{world}/{item_id}",
         params={
-            "entriesToReturn": 100,
-            "entriesWithin": 604800
+            "entriesToReturn": 2000,
+            "entriesWithin": days * 24 * 60 * 60  
         },
         timeout=10
     )
@@ -280,7 +281,7 @@ def random_item():
 @app.route("/price-history/<world>/<int:item_id>")
 def price_history(world, item_id):
     try:
-        history = get_price_history(item_id, world, 7)
+        history = get_price_history(item_id, world, 30)
         return jsonify(history)
 
     except requests.exceptions.Timeout:

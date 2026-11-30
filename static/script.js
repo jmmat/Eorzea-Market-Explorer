@@ -1,6 +1,4 @@
 /*
- * global Chart
- *
  * Fetches and updates market content dynamically without
  * reloading the entire webpage.
  */
@@ -22,7 +20,7 @@ if (initialMarket) {
 
 function setMarketLoading(loading, message = "") {
     const market = document.querySelector(marketSelector);
-    const status = market?.querySelector(".request-status");
+    const status = market?.querySelector(".request-status"); // ?. is optional chaining, prevents error if value isn't assigned
     const submitButton = market?.querySelector("#submit-button");
     const randomButton = document.getElementById("random-item-button");
 
@@ -128,6 +126,19 @@ function initPriceChart() {
                 data: [1200, 1500, 1100, 1800, 1600],
                 borderColor: "#58c8f5"
             }]
+        },
+        options: {
+            plugins: {
+                tooltip: {
+                    callbacks: {
+                        afterLabel: function(context) {
+                            const quantity = context.dataset.quantities?.[context.dataIndex];
+
+                            return quantity == null ? "" : `Quantity sold: ${quantity}`; // also called ternary operator
+                        }
+                    }
+                }
+            }
         }
     });
 }
@@ -270,6 +281,7 @@ function updatePriceChart(sales) {
     if(sales.length === 0){
         chart.data.labels = [];
         chart.data.datasets[0].data = [];
+        chart.data.datasets[0].quantities = [];
         chart.options.plugins.title = {
             display: true,
             text: "No recorded sales in the last 7 days.",
@@ -297,6 +309,10 @@ function updatePriceChart(sales) {
 
     chart.data.datasets[0].data = sortedSales.map(sale =>
         sale.pricePerUnit
+    );
+
+    chart.data.datasets[0].quantities = sortedSales.map(sale => 
+        sale.quantity
     );
 
     chart.update();
