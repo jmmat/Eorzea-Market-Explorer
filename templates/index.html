@@ -51,7 +51,9 @@
 
 
             <div class="search-controls">
-                <input type="text" id="input-query" name="input-query" placeholder="Search for an item...">
+                <input type="text" id="input-query" name="input-query" 
+                placeholder="Search for an item..."
+                value="{{ searched_item if timeout or search_error or failed_search else '' }}">
 
                 <select name="world" id="world">
                     {% if searched_world %}
