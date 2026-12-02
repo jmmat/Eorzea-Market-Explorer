@@ -159,6 +159,24 @@ function initPriceChart() {
                         }
                     }
                 }
+            },
+            scales: {
+                x: {
+                    ticks: {
+                        callback: function(value) {
+                            const timestamp = this.chart.data.datasets[0].timestamps?.[value];
+
+                            if(timestamp == null) {
+                                return this.getLabelForValue(value);
+                            }
+
+                            return new Date(timestamp * 1000).toLocaleDateString("en-US", {
+                                month: "short",
+                                day: "numeric"
+                            });
+                        }
+                    }
+                }
             }
         }
     });
@@ -360,6 +378,7 @@ function updatePriceChart(sales, days) {
         chart.data.labels = [];
         chart.data.datasets[0].data = [];
         chart.data.datasets[0].quantities = [];
+        chart.data.datasets[0].timestamps = [];
         chart.options.plugins.title = {
             display: true,
             text: `No recorded sales in the last ${days} days.`,
@@ -391,6 +410,10 @@ function updatePriceChart(sales, days) {
 
     chart.data.datasets[0].quantities = sortedSales.map(sale => 
         sale.quantity
+    );
+
+    chart.data.datasets[0].timestamps = sortedSales.map(sale => 
+        sale.timestamp
     );
 
     chart.update();
