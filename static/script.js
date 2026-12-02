@@ -163,6 +163,9 @@ function initPriceChart() {
             scales: {
                 x: {
                     ticks: {
+                        autoSkip: true,
+                        maxTicksLimit: 10,
+                        maxRotation: 0,
                         callback: function(value) {
                             const timestamp = this.chart.data.datasets[0].timestamps?.[value];
 
