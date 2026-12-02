@@ -94,22 +94,39 @@ def format_hq(entries):
 
 def get_price_history(item_id, world, days=7):
     start = perf_counter()
+    entry_limit = 9999
 
     history_response = requests.get(
         f"https://universalis.app/api/v2/history/{world}/{item_id}",
         params={
-            "entriesToReturn": 2000,
+            "entriesToReturn": entry_limit,
             "entriesWithin": days * 24 * 60 * 60  
         },
         timeout=10
     )
 
     print(f"Universalis price history request took {perf_counter() - start:.3f} seconds")
-
+    
     history_response.raise_for_status()
     history_data = history_response.json()
+    
+    entries = history_data["entries"]
+    
+    if entries:
+        oldest_timestamp = min(sale["timestamp"] for sale in entries)
 
-    return history_data["entries"]
+        print(
+            "Oldest recorded sale:",
+            datetime.fromtimestamp(oldest_timestamp)
+        )
+    
+    print(f"Request URL: {history_response.request.url}")
+    print(f"Retrieved {len(entries)} sales")
+    
+    if len(entries) >= entry_limit:
+        raise RuntimeError("Price history may be incomplete")
+
+    return entries
 
 
 def get_market_data(item_id, world):
@@ -301,6 +318,13 @@ def price_history(world, item_id):
     except (KeyError, TypeError) as error:
         print(f"Unexpected price history data: {error}")
         return jsonify({"error": "Invalid price history response"}), 502
+    
+    except RuntimeError as error:
+        print(f"Price history limit reached: {error}")
+
+        return jsonify({
+            "error": "Price history exceeds the maximum supported entries"
+        }), 503
 
 if __name__ == "__main__":
     app.run()

@@ -8,6 +8,26 @@
 const marketSelector = ".market-content";
 let activeMarketRequest = null;
 let activePriceHistoryRequest = null;
+const priceHistoryPeriods = [7, 30, 90, 180, 365];
+const priceHistoryStorageKey = "emePriceHistoryDays";
+let selectedPriceHistoryDays = getSavedPriceHistoryDays();
+
+function getSavedPriceHistoryDays(){
+    try {
+        const savedPriceHistoryPeriod = Number(
+            sessionStorage.getItem(priceHistoryStorageKey) // browser variable to persist after refresh
+        );
+
+        if(priceHistoryPeriods.includes(savedPriceHistoryPeriod)) {
+            return savedPriceHistoryPeriod;
+        }
+    } catch (error) {
+        // if unavailable, default to 7
+        console.warn("Could not retrieve saved price history period:", error);
+    }
+
+    return 7;
+}
 
 // Manually save the market panel so the Back button can restore it without a reload.
 const initialMarket = document.querySelector(marketSelector);
@@ -179,14 +199,19 @@ document.addEventListener("click", (event) => {
         return;
     }
 
-    const controls = button.closest(".chart-period-controls");
     const days = Number(button.dataset.days);
 
-    controls.querySelectorAll(".period-button").forEach(periodButton => {
-        periodButton.classList.toggle("active", periodButton === button);
-    });
+    if(!priceHistoryPeriods.includes(days)) {
+        return;
+    }
 
-    loadPriceHistory(days);
+    selectedPriceHistoryDays = days;
+
+    try {
+        sessionStorage.setItem(priceHistoryStorageKey, String(days));
+    } catch(error) {}
+
+    loadPriceHistory();
 })
 
 async function toggleHistory(button) {
@@ -264,7 +289,9 @@ async function toggleHistory(button) {
     }
 }
 
-async function loadPriceHistory(days = 7) {
+async function loadPriceHistory() {
+    const days = selectedPriceHistoryDays;
+
     // Cancel any previous price-history request before starting a new one
     if(activePriceHistoryRequest){
         activePriceHistoryRequest.abort();
@@ -276,6 +303,15 @@ async function loadPriceHistory(days = 7) {
         activePriceHistoryRequest = null;
         return;
     }
+
+    document.querySelector(".chart-period-controls")
+    ?.querySelectorAll(".period-button")
+    .forEach(button => {
+        button.classList.toggle(
+            "active",
+            Number(button.dataset.days) === days
+        );
+    });
 
     const controller = new AbortController();
     activePriceHistoryRequest = controller;
