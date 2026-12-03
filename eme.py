@@ -334,7 +334,7 @@ def price_history(world, item_id):
         history = get_price_history(item_id, world, days)
         return jsonify(history)
 
-    except requests.exceptions.Timeout:
+    except requests.exceptions.Timeout as error:
         print(f"Price history request timed out: {error}")
         return jsonify({"error": "Request timed out"}), 504
 
