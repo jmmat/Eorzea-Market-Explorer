@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from statistics import median
 import requests
 import random
-from time import perf_counter
+from time import perf_counter, time
 
 
 app = Flask(__name__)
@@ -92,41 +92,67 @@ def format_hq(entries):
         else:
             entry["hq"] = "NQ"
 
-def get_price_history(item_id, world, days=7):
-    start = perf_counter()
-    entry_limit = 9999
-
-    history_response = requests.get(
-        f"https://universalis.app/api/v2/history/{world}/{item_id}",
-        params={
-            "entriesToReturn": entry_limit,
-            "entriesWithin": days * 24 * 60 * 60  
-        },
-        timeout=10
-    )
-
-    print(f"Universalis price history request took {perf_counter() - start:.3f} seconds")
+def get_price_history(item_id, world, days=7, entry_limit=9999, start_timestamp=None):
+    all_entries = []
     
-    history_response.raise_for_status()
-    history_data = history_response.json()
+    if start_timestamp is None:
+        start_timestamp = int(time())
+        
+    end_timestamp = start_timestamp - (days * 24 * 60 * 60) 
+    cursor_timestamp = start_timestamp 
     
-    entries = history_data["entries"]
-    
-    if entries:
-        oldest_timestamp = min(sale["timestamp"] for sale in entries)
-
-        print(
-            "Oldest recorded sale:",
-            datetime.fromtimestamp(oldest_timestamp)
+    while True:
+        start = perf_counter()
+        
+        history_response = requests.get(
+            f"https://universalis.app/api/v2/history/{world}/{item_id}",
+            params={
+                "entriesToReturn": entry_limit,                      # max number of sales to retrieve
+                "entriesWithin": cursor_timestamp - end_timestamp,   # how far back in time to retrieve sales in seconds
+                "entriesUntil": cursor_timestamp                     # ending point of that time range, defaults to current time
+            },
+            timeout=16
         )
-    
-    print(f"Request URL: {history_response.request.url}")
-    print(f"Retrieved {len(entries)} sales")
-    
-    if len(entries) >= entry_limit:
-        raise RuntimeError("Price history may be incomplete")
 
-    return entries
+        print(f"Universalis price history request took {perf_counter() - start:.3f} seconds")
+        
+        history_response.raise_for_status()
+        history_data = history_response.json()
+        
+        entries = history_data["entries"]
+        
+        if entries:
+            oldest_timestamp = min(sale["timestamp"] for sale in entries)
+
+            print(
+                "Oldest recorded sale:",
+                datetime.fromtimestamp(oldest_timestamp)
+            )
+            
+            for sale in entries:
+                if not end_timestamp <= sale["timestamp"] <= cursor_timestamp:
+                    raise RuntimeError(f"Unexpected value in pagination: {sale}")
+        
+        print(f"Request URL: {history_response.request.url}")
+        print(f"Retrieved {len(entries)} sales")
+                
+        if len(entries) < entry_limit:
+            all_entries.extend(entries)
+            break
+        
+        all_entries.extend(
+            sale for sale in entries
+            if sale["timestamp"] > oldest_timestamp
+        )
+        
+        if oldest_timestamp >= cursor_timestamp:
+            raise RuntimeError("Price history cursor failed to advance")
+        
+        cursor_timestamp = oldest_timestamp
+
+    print(f"Total number of sale entries: {len(all_entries)}")
+
+    return all_entries
 
 
 def get_market_data(item_id, world):
@@ -309,6 +335,7 @@ def price_history(world, item_id):
         return jsonify(history)
 
     except requests.exceptions.Timeout:
+        print(f"Price history request timed out: {error}")
         return jsonify({"error": "Request timed out"}), 504
 
     except requests.exceptions.RequestException as error:
@@ -320,11 +347,11 @@ def price_history(world, item_id):
         return jsonify({"error": "Invalid price history response"}), 502
     
     except RuntimeError as error:
-        print(f"Price history limit reached: {error}")
+        print(f"Price history pagination failed: {error}")
 
         return jsonify({
-            "error": "Price history exceeds the maximum supported entries"
-        }), 503
+            "error": "Could not retrieve complete price history"
+        }), 502
 
 if __name__ == "__main__":
     app.run()
