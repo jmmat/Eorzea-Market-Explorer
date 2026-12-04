@@ -368,8 +368,11 @@ async function loadPriceHistory() {
         }
 
         console.log("Price history response received.");
+        const parseStart = performance.now();
 
         const sales = await response.json();
+
+        console.log(`Response parsing took ${(performance.now() - parseStart).toFixed(2)} ms`);
 
         // Do not update the chart for a cancelled request or a replaced item
         if (controller.signal.aborted || !section.isConnected || !chartSection.isConnected) {
@@ -380,7 +383,11 @@ async function loadPriceHistory() {
             throw new Error("Invalid price history response")
         }
 
+        const chartStart = performance.now();
+
         updatePriceChart(sales, days);
+
+        console.log(`Chart update took ${(performance.now() - chartStart).toFixed(2)} ms`);
 
         statusMessage = sales.length
             ? `Loaded ${sales.length.toLocaleString()} sales for the last ${days} days.`
