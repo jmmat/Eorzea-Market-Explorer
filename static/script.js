@@ -163,6 +163,7 @@ function initPriceChart() {
             scales: {
                 x: {
                     ticks: {
+                        sampleSize: 50,
                         autoSkip: true,
                         maxTicksLimit: 10,
                         maxRotation: 0,
