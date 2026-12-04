@@ -439,9 +439,13 @@ function updatePriceChart(sales, days) {
     const sortedSales = [...sales].sort((a, b) => a.timestamp - b.timestamp);
 
     // converts each Unix timestamp to a readable date
+    const labelStart = performance.now();
+
     chart.data.labels = sortedSales.map(sale =>
         new Date(sale.timestamp * 1000).toLocaleString()
     );
+
+    console.log(`Date label generation took ${(performance.now() - labelStart).toFixed(2)} ms`);
 
     chart.data.datasets[0].data = sortedSales.map(sale =>
         sale.pricePerUnit
@@ -455,7 +459,11 @@ function updatePriceChart(sales, days) {
         sale.timestamp
     );
 
+    const renderStart = performance.now();
+
     chart.update();
+
+    console.log(`Chart.js update took ${(performance.now() - renderStart).toFixed(2)} ms`);
 }
 
 window.addEventListener("popstate", (event) => {
