@@ -141,10 +141,10 @@ function initPriceChart() {
     new Chart(canvas, {
         type: "line",
         data: {
-            labels: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+            labels: [],
             datasets: [{
                 label: "Sale Price (Gil)",
-                data: [1200, 1500, 1100, 1800, 1600],
+                data: [],
                 borderColor: "#58c8f5"
             }]
         },
@@ -310,6 +310,19 @@ async function toggleHistory(button) {
     }
 }
 
+function setPriceHistoryLoading(chartSection, loading, message = "") {
+    chartSection.classList.toggle("is-loading", loading);
+
+    const status = chartSection.querySelector(".chart-status");
+
+    if (status) {
+        status.textContent = message;
+    }
+
+    const canvas = chartSection.querySelector("#sale-price-chart");
+    canvas?.setAttribute("aria-busy", String(loading));
+}
+
 async function loadPriceHistory() {
     const days = selectedPriceHistoryDays;
 
@@ -319,8 +332,9 @@ async function loadPriceHistory() {
     }
 
     const section = document.querySelector(".sale-history-section");
+    const chartSection = document.querySelector(".market-trends");
 
-    if (!section) {
+    if (!section || !chartSection) {
         activePriceHistoryRequest = null;
         return;
     }
@@ -336,6 +350,13 @@ async function loadPriceHistory() {
 
     const controller = new AbortController();
     activePriceHistoryRequest = controller;
+    setPriceHistoryLoading(
+        chartSection,
+        true,
+        `Loading ${days}-day price history…`
+    );
+
+    let statusMessage = "";
 
     try {
         const response = await fetch(`/price-history/${section.dataset.world}/${section.dataset.itemId}?days=${days}`,
@@ -346,26 +367,45 @@ async function loadPriceHistory() {
             throw new Error("Failed to retrieve price history");
         }
 
+        console.log("Price history response received.");
+
         const sales = await response.json();
 
         // Do not update the chart for a cancelled request or a replaced item
-        if (controller.signal.aborted || !section.isConnected) {
+        if (controller.signal.aborted || !section.isConnected || !chartSection.isConnected) {
             return;
         }
         
+        if(!Array.isArray(sales)) {
+            throw new Error("Invalid price history response")
+        }
+
         updatePriceChart(sales, days);
 
-        console.log("Price history:", sales);
+        statusMessage = sales.length
+            ? `Loaded ${sales.length.toLocaleString()} sales for the last ${days} days.`
+            : `No recorded sales in the last ${days} days.`;
+
+        console.log(`Retrieved ${sales.length} sales.`);
 
     } catch (error) {
         // A cancelled request is expected, not a failure to report
         if(error.name !== "AbortError" && !controller.signal.aborted){
             console.error("Price history error:", error);
+            statusMessage = `Could not load ${days}-day price history. Any visible sales may be from the previous period.`;
         }
     } finally {
         // An old request must not clear the newer request's controller
         if(activePriceHistoryRequest === controller) {
             activePriceHistoryRequest = null;
+
+            if (chartSection.isConnected) {
+                setPriceHistoryLoading(
+                    chartSection,
+                    false,
+                    statusMessage
+            );
+        }
         }
     }
 }
@@ -382,22 +422,10 @@ function updatePriceChart(sales, days) {
         chart.data.datasets[0].data = [];
         chart.data.datasets[0].quantities = [];
         chart.data.datasets[0].timestamps = [];
-        chart.options.plugins.title = {
-            display: true,
-            text: `No recorded sales in the last ${days} days.`,
-            color: "#a8b5c9",
-            font: {size: 16},
-            padding: 20
-        };
 
         chart.update()
         return;
     }
-
-    // hide message when sales exist
-    chart.options.plugins.title = {
-        display: false
-    };
 
     // uses spread operator to make a copy of the sales array to sort by time (js sort() modifies original array)
     const sortedSales = [...sales].sort((a, b) => a.timestamp - b.timestamp);
