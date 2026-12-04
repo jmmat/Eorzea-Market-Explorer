@@ -425,6 +425,11 @@ function updatePriceChart(sales, days) {
         return;
     }
 
+    // Disable animations for large datasets
+    chart.options.animation = sales.length > 10000
+        ? false
+        : {};
+
     if(sales.length === 0){
         chart.data.labels = [];
         chart.data.datasets[0].data = [];
