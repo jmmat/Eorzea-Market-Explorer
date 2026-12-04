@@ -232,7 +232,7 @@ def home():
 
 @app.route("/search")
 def search():
-    searched_item = request.args.get("input-query", "")
+    searched_item = request.args.get("input-query", "").strip()
     searched_world = request.args.get("world", "")
 
     if not searched_item:
