@@ -425,10 +425,12 @@ function updatePriceChart(sales, days) {
         return;
     }
 
-    // Disable animations for large datasets
-    chart.options.animation = sales.length > 10000
-        ? false
-        : {};
+    // change some features to maintain performance in high volume charts
+    const isLargeDataset = sales.length > 10000;
+
+    chart.options.animation = sales.length > 10000 ? false : {};
+    chart.data.datasets[0].pointRadius = isLargeDataset ? 0 : 3;
+    chart.data.datasets[0].pointHitRadius = isLargeDataset ? 4 : 1;
 
     if(sales.length === 0){
         chart.data.labels = [];
