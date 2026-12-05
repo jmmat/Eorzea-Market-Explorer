@@ -152,6 +152,12 @@ function initPriceChart() {
             plugins: {
                 tooltip: {
                     callbacks: {
+                        title: function(contexts) {
+                            const context = contexts[0];
+                            const timestamp = context?.dataset.timestamps?.[context.dataIndex];
+
+                            return timestamp == null ? "" : new Date(timestamp * 1000).toLocaleString();
+                        },
                         afterLabel: function(context) {
                             const quantity = context.dataset.quantities?.[context.dataIndex];
 
@@ -448,9 +454,7 @@ function updatePriceChart(sales) {
     // converts each Unix timestamp to a readable date
     const labelStart = performance.now();
 
-    chart.data.labels = sortedSales.map(sale =>
-        new Date(sale.timestamp * 1000).toLocaleString()
-    );
+    chart.data.labels = sortedSales.map((_, index) => index);
 
     console.log(`Date label generation took ${(performance.now() - labelStart).toFixed(2)} ms`);
 
