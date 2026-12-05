@@ -386,7 +386,7 @@ async function loadPriceHistory() {
 
         const chartStart = performance.now();
 
-        updatePriceChart(sales, days);
+        updatePriceChart(sales);
 
         console.log(`Chart update took ${(performance.now() - chartStart).toFixed(2)} ms`);
 
@@ -418,7 +418,7 @@ async function loadPriceHistory() {
     }
 }
 
-function updatePriceChart(sales, days) {
+function updatePriceChart(sales) {
     const chart = window.Chart.getChart("sale-price-chart");
 
     if (!chart) {
