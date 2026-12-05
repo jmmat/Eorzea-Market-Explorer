@@ -255,11 +255,19 @@ def search():
         print(f"XIVAPI search request took {perf_counter() - start:.3f} seconds")
 
     except requests.exceptions.Timeout:
-        return render_market_page(timeout=True, searched_item=searched_item)
+        return render_market_page(
+            timeout=True,
+            searched_item=searched_item,
+            searched_world=searched_world
+        )
 
     except requests.exceptions.RequestException as error:
         print(f"XIVAPI search failed: {error}")
-        return render_market_page(search_error=True, searched_item=searched_item)
+        return render_market_page(
+            search_error=True,
+            searched_item=searched_item,
+            searched_world=searched_world
+        )
 
     if not ffxivapi_response_data["results"]:
         return render_market_page(
@@ -272,7 +280,8 @@ def search():
 
     result = get_market_data(item_id, searched_world)
     
-    result.setdefault("searched_item", searched_item) 
+    result.setdefault("searched_item", searched_item)
+    result.setdefault("searched_world", searched_world)
 
     return render_market_page(**result)
 
@@ -319,6 +328,7 @@ def random_item():
     random_world = random.choice(WORLDS)
 
     result = get_market_data(random_item_id, random_world)
+    result.setdefault("searched_world", random_world)
 
     return render_market_page(**result)
 
