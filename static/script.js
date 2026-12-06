@@ -11,6 +11,7 @@ let activePriceHistoryRequest = null;
 const priceHistoryPeriods = [7, 30, 90, 180, 365];
 const priceHistoryStorageKey = "emePriceHistoryDays";
 let selectedPriceHistoryDays = getSavedPriceHistoryDays();
+let loadedPriceHistoryDays = null;
 
 function getSavedPriceHistoryDays(){
     try {
@@ -236,6 +237,10 @@ document.addEventListener("click", (event) => {
         return;
     }
 
+    if(days === selectedPriceHistoryDays && (activePriceHistoryRequest || days === loadedPriceHistoryDays)){
+        return;
+    }
+
     selectedPriceHistoryDays = days;
 
     try {
@@ -333,8 +338,10 @@ function setPriceHistoryLoading(chartSection, loading, message = "") {
     canvas?.setAttribute("aria-busy", String(loading));
 }
 
+
 async function loadPriceHistory() {
     const days = selectedPriceHistoryDays;
+    loadedPriceHistoryDays = null;
 
     // Cancel any previous price-history request before starting a new one
     if(activePriceHistoryRequest){
@@ -396,6 +403,7 @@ async function loadPriceHistory() {
         const chartStart = performance.now();
 
         updatePriceChart(sales);
+        loadedPriceHistoryDays = days;
 
         console.log(`Chart update took ${(performance.now() - chartStart).toFixed(2)} ms`);
 
