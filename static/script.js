@@ -74,6 +74,9 @@ function replaceMarket(market) {
     if (!currentMarket) {
         throw new Error("The current market content is missing.");
     }
+
+    window.Chart.getChart("sale-price-chart")?.destroy();
+
     currentMarket.replaceWith(market); 
     initPriceChart();
     loadPriceHistory();
