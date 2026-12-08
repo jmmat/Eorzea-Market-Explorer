@@ -145,7 +145,6 @@ function initPriceChart() {
     new Chart(canvas, {
         type: "line",
         data: {
-            labels: [],
             datasets: [{
                 label: "Sale Price (Gil)",
                 data: [],
@@ -157,38 +156,27 @@ function initPriceChart() {
                 tooltip: {
                     callbacks: {
                         title: function(contexts) {
-                            const context = contexts[0];
-                            const timestamp = context?.dataset.timestamps?.[context.dataIndex];
+                            const timestamp = contexts[0]?.raw?.x;
 
-                            return timestamp == null ? "" : new Date(timestamp * 1000).toLocaleString();
+                            return timestamp == null ? "" : new Date(timestamp).toLocaleString();
                         },
                         afterLabel: function(context) {
-                            const quantity = context.dataset.quantities?.[context.dataIndex];
+                            const quantity = context.raw.quantity;
 
-                            return quantity == null ? "" : `Quantity sold: ${quantity}`; // also called ternary operator
+                            return quantity == null ? "" : `Quantity sold: ${quantity}`;
                         }
                     }
                 }
             },
             scales: {
                 x: {
+                    type: "time",
+                    bounds: "data",
                     ticks: {
                         sampleSize: 50,
                         autoSkip: true,
                         maxTicksLimit: 10,
-                        maxRotation: 0,
-                        callback: function(value) {
-                            const timestamp = this.chart.data.datasets[0].timestamps?.[value];
-
-                            if(timestamp == null) {
-                                return this.getLabelForValue(value);
-                            }
-
-                            return new Date(timestamp * 1000).toLocaleDateString("en-US", {
-                                month: "short",
-                                day: "numeric"
-                            });
-                        }
+                        maxRotation: 0
                     }
                 }
             }
@@ -449,37 +437,14 @@ function updatePriceChart(sales) {
     chart.data.datasets[0].pointRadius = isLargeDataset ? 0 : 3;
     chart.data.datasets[0].pointHitRadius = isLargeDataset ? 4 : 1;
 
-    if(sales.length === 0){
-        chart.data.labels = [];
-        chart.data.datasets[0].data = [];
-        chart.data.datasets[0].quantities = [];
-        chart.data.datasets[0].timestamps = [];
-
-        chart.update()
-        return;
-    }
-
     // uses spread operator to make a copy of the sales array to sort by time (js sort() modifies original array)
     const sortedSales = [...sales].sort((a, b) => a.timestamp - b.timestamp);
 
-    // converts each Unix timestamp to a readable date
-    const labelStart = performance.now();
-
-    chart.data.labels = sortedSales.map((_, index) => index);
-
-    console.log(`Date label generation took ${(performance.now() - labelStart).toFixed(2)} ms`);
-
-    chart.data.datasets[0].data = sortedSales.map(sale =>
-        sale.pricePerUnit
-    );
-
-    chart.data.datasets[0].quantities = sortedSales.map(sale => 
-        sale.quantity
-    );
-
-    chart.data.datasets[0].timestamps = sortedSales.map(sale => 
-        sale.timestamp
-    );
+    chart.data.datasets[0].data = sortedSales.map(sale => ({
+        x: sale.timestamp * 1000,
+        y: sale.pricePerUnit,
+        quantity: sale.quantity
+    }));
 
     const renderStart = performance.now();
 
