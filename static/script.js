@@ -148,7 +148,8 @@ function initPriceChart() {
             datasets: [{
                 label: "Sale Price (Gil)",
                 data: [],
-                borderColor: "#58c8f5"
+                borderColor: "#58c8f5",
+                clip: 6
             }]
         },
         options: {
@@ -172,11 +173,25 @@ function initPriceChart() {
                 x: {
                     type: "time",
                     bounds: "data",
+                    time: {
+                        minUnit: "day",
+                        displayFormats: {
+                            day: "MMM d",
+                            week: "MMM d",
+                            month: "MMM yyyy",
+                            year: "yyyy"
+                        }
+                    },
                     ticks: {
                         sampleSize: 50,
                         autoSkip: true,
                         maxTicksLimit: 10,
                         maxRotation: 0
+                    }
+                },
+                y: {
+                    border: {
+                        display: false
                     }
                 }
             }
@@ -390,14 +405,35 @@ async function loadPriceHistory() {
 
         const chartStart = performance.now();
 
-        updatePriceChart(sales);
+        // uses spread operator to make a copy of the sales array to sort by time (js sort() modifies original array)
+        const sortedSales = [...sales].sort((a, b) => a.timestamp - b.timestamp);
+
+        updatePriceChart(sortedSales, days);
         loadedPriceHistoryDays = days;
 
         console.log(`Chart update took ${(performance.now() - chartStart).toFixed(2)} ms`);
 
-        statusMessage = sales.length
-            ? `Loaded ${sales.length.toLocaleString()} sales for the last ${days} days.`
-            : `No recorded sales in the last ${days} days.`;
+        if (sortedSales.length > 0) {
+            const earliestDate = new Date(sortedSales[0].timestamp * 1000);
+            const latestDate = new Date(sortedSales[sortedSales.length - 1].timestamp * 1000);
+
+            const dateOptions = {
+                month: "short",
+                day: "numeric"
+            }
+
+            const firstSale = earliestDate.toLocaleDateString("en-US", dateOptions);
+            const lastSale = latestDate.toLocaleDateString("en-US", dateOptions);
+
+            const saleLabel = sales.length === 1 ? "sale" : "sales";
+
+            const dateRange = firstSale === lastSale ? firstSale : `${firstSale} - ${lastSale}`;
+
+            statusMessage = `Loaded ${sales.length.toLocaleString()} ${saleLabel} for the last ${days} days.` 
+                + `\nRecorded sales: ${dateRange}`;
+        } else {
+            statusMessage = `No recorded sales in the last ${days} days.`;
+        }
 
         console.log(`Retrieved ${sales.length} sales.`);
 
@@ -423,7 +459,7 @@ async function loadPriceHistory() {
     }
 }
 
-function updatePriceChart(sales) {
+function updatePriceChart(sales, days) {
     const chart = window.Chart.getChart("sale-price-chart");
 
     if (!chart) {
@@ -433,24 +469,60 @@ function updatePriceChart(sales) {
     // change some features to maintain performance in high volume charts
     const isLargeDataset = sales.length > 10000;
 
-    chart.options.animation = sales.length > 10000 ? false : {};
+    chart.options.animation = isLargeDataset ? false : {};
     chart.data.datasets[0].pointRadius = isLargeDataset ? 0 : 3;
     chart.data.datasets[0].pointHitRadius = isLargeDataset ? 4 : 1;
 
-    // uses spread operator to make a copy of the sales array to sort by time (js sort() modifies original array)
-    const sortedSales = [...sales].sort((a, b) => a.timestamp - b.timestamp);
-
-    chart.data.datasets[0].data = sortedSales.map(sale => ({
+    chart.data.datasets[0].data = sales.map(sale => ({
         x: sale.timestamp * 1000,
         y: sale.pricePerUnit,
         quantity: sale.quantity
     }));
+
+    const xAxis = chart.options.scales.x;
+    const millisecondsPerDay = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+
+    xAxis.min = now - days * millisecondsPerDay;
+    xAxis.max = now;
+
+    if(!isLargeDataset) {
+        chart.data.datasets[0] = { ...chart.data.datasets[0] };
+    }
+
+    chart.options.scales.y.ticks.display = sales.length > 0;
 
     const renderStart = performance.now();
 
     chart.update();
 
     console.log(`Chart.js update took ${(performance.now() - renderStart).toFixed(2)} ms`);
+
+    if (sales.length === 1) {
+        const point = chart.getDatasetMeta(0).data[0];
+        const timestamp = chart.data.datasets[0].data[0].x;
+
+        console.log("Single sale position:", {
+            chartCenterX: (chart.chartArea.left + chart.chartArea.right) / 2,
+            expectedX: chart.scales.x.getPixelForValue(timestamp),
+            currentX: point.x,
+            finalX: point.getProps(["x"], true).x
+        });
+    }
+
+    console.log("Axis diagnostics:", {
+        salesCount: sales.length,
+        days: days,
+        configuredMin: chart.options.scales.x.min,
+        configuredMax: chart.options.scales.x.max,
+        actualMin: new Date(chart.scales.x.min).toLocaleString(),
+        actualMax: new Date(chart.scales.x.max).toLocaleString()
+    });
+
+    console.log("X-axis ticks:", chart.scales.x.ticks.map(tick => ({
+        label: tick.label,
+        date: new Date(tick.value).toLocaleString()
+    })));
 }
 
 window.addEventListener("popstate", (event) => {

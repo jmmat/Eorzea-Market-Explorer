@@ -475,6 +475,7 @@ th {
   font-size: 0.9rem;
   text-align: center;
   color: var(--eme-muted);
+  white-space: pre-line;
 }
 
 .market-trends.is-loading #sale-price-chart {
