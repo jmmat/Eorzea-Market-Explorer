@@ -142,8 +142,42 @@ function initPriceChart() {
         return;
     }
 
+    let previousPointCount = 0;
+
     new Chart(canvas, {
         type: "line",
+        plugins: [{
+            id: "expand-start-positions",
+
+            beforeUpdate(chart, args) {
+                if (args.mode === "expand") {
+                    previousPointCount = chart.getDatasetMeta(0).data.length;
+                }
+            },
+
+            beforeDatasetUpdate(chart, args) {
+                if (args.mode !== "expand" || previousPointCount === 0) {
+                    return;
+                }
+
+                const points = args.meta.data;
+                const addedCount = points.length - previousPointCount;
+
+                if (addedCount <= 0) {
+                    return;
+                }
+
+                const lastExistingX = points[previousPointCount - 1].x;
+
+                const spacing = chart.chartArea.width /
+                    Math.max(previousPointCount - 1, addedCount, 1);
+
+                for (let i = previousPointCount; i < points.length; i++) {
+                    points[i].x = lastExistingX +
+                        (i - previousPointCount + 1) * spacing;
+                }
+            }
+        }],
         data: {
             datasets: [{
                 label: "Sale Price (Gil)",
@@ -154,6 +188,18 @@ function initPriceChart() {
         },
         options: {
             plugins: {
+                transitions: {
+                    rollout: {
+                        animations: {
+                            x: {
+                                from: context => context.chart.chartArea.left
+                            },
+                            y: {
+                                from: context => context.chart.chartArea.bottom
+                            }
+                        }
+                    }
+                },
                 tooltip: {
                     callbacks: {
                         title: function(contexts) {
@@ -468,6 +514,7 @@ function updatePriceChart(sales, days) {
 
     // change some features to maintain performance in high volume charts
     const isLargeDataset = sales.length > 10000;
+    const previousCount = chart.data.datasets[0].data.length;
 
     chart.options.animation = isLargeDataset ? false : {};
     chart.data.datasets[0].pointRadius = isLargeDataset ? 0 : 3;
@@ -486,15 +533,19 @@ function updatePriceChart(sales, days) {
     xAxis.min = now - days * millisecondsPerDay;
     xAxis.max = now;
 
-    if(!isLargeDataset) {
-        chart.data.datasets[0] = { ...chart.data.datasets[0] };
-    }
-
     chart.options.scales.y.ticks.display = sales.length > 0;
 
     const renderStart = performance.now();
 
-    chart.update();
+    let updateMode = "rollout";
+
+    if (isLargeDataset) {
+        updateMode = "none";
+    } else if (previousCount > 0 && sales.length > previousCount) {
+        updateMode = "expand";
+    }
+
+    chart.update(updateMode);
 
     console.log(`Chart.js update took ${(performance.now() - renderStart).toFixed(2)} ms`);
 
