@@ -200,6 +200,18 @@ function initPriceChart() {
                         }
                     }
                 },
+                zoom: {
+                    pan: {
+                        enabled: true,
+                        mode: "x"
+                    },
+                    zoom: {
+                        wheel: {
+                            enabled: true
+                        },
+                        mode: "x"
+                    }
+                },
                 tooltip: {
                     callbacks: {
                         title: function(contexts) {
@@ -220,8 +232,10 @@ function initPriceChart() {
                     type: "time",
                     bounds: "data",
                     time: {
-                        minUnit: "day",
+                        minUnit: "second",
                         displayFormats: {
+                            second: "HH:mm:ss a",
+                            minute: "h:mm a",
                             day: "MMM d",
                             week: "MMM d",
                             month: "MMM yyyy",
