@@ -478,6 +478,22 @@ th {
   white-space: pre-line;
 }
 
+.chart-view-control {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.9rem;
+  color: var(--eme-muted);
+}
+
+#median-toggle {
+  accent-color: var(--eme-crystal);
+  cursor: pointer;
+}
+
 .market-trends.is-loading #sale-price-chart {
   opacity: 0.35;
   pointer-events: none;

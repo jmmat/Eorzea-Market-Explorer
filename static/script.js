@@ -11,7 +11,9 @@ let activePriceHistoryRequest = null;
 const priceHistoryPeriods = [7, 30, 90, 180, 365];
 const priceHistoryStorageKey = "emePriceHistoryDays";
 let selectedPriceHistoryDays = getSavedPriceHistoryDays();
-let loadedPriceHistoryDays = null;
+let loadedPriceHistory = null;
+let priceHistoryView = "median";
+const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 function getSavedPriceHistoryDays(){
     try {
@@ -142,6 +144,13 @@ function initPriceChart() {
         return;
     }
 
+    const medianToggle = document.getElementById("median-toggle");
+
+    if(medianToggle) {
+        medianToggle.checked = priceHistoryView === "median";
+        medianToggle.disabled = true;
+    }
+
     let previousPointCount = 0;
 
     new Chart(canvas, {
@@ -215,14 +224,30 @@ function initPriceChart() {
                 tooltip: {
                     callbacks: {
                         title: function(contexts) {
-                            const timestamp = contexts[0]?.raw?.x;
+                            const point = contexts[0]?.raw;
 
-                            return timestamp == null ? "" : new Date(timestamp).toLocaleString();
+                            if(!point) {
+                                return "";
+                            }
+
+                            if(point.saleCount !== undefined) {
+                                return new Date(point.day).toLocaleDateString();
+                            }
+
+                            return new Date(point.x).toLocaleString();
                         },
                         afterLabel: function(context) {
-                            const quantity = context.raw.quantity;
+                            const point = context.raw;
 
-                            return quantity == null ? "" : `Quantity sold: ${quantity}`;
+                            if(point.saleCount !== undefined) {
+                                return [
+                                    `Recorded sales: ${point.saleCount.toLocaleString()}`,
+                                    `Total quantity sold: ${point.quantity.toLocaleString()}`
+                                ];
+                            }
+
+                            return point.quantity == null
+                                ? "" : `Quantity sold: ${point.quantity}`;
                         }
                     }
                 }
@@ -231,6 +256,13 @@ function initPriceChart() {
                 x: {
                     type: "time",
                     bounds: "data",
+                    beforeBuildTicks: function(axis) {
+                        const visibleRange = axis.max - axis.min;
+
+                        axis.options.time.minUnit = visibleRange >= 3 * MILLISECONDS_PER_DAY
+                            ? "day"
+                            : "second";
+                    },
                     time: {
                         minUnit: "second",
                         displayFormats: {
@@ -300,7 +332,8 @@ document.addEventListener("click", (event) => {
         return;
     }
 
-    if(days === selectedPriceHistoryDays && (activePriceHistoryRequest || days === loadedPriceHistoryDays)){
+    if(days === selectedPriceHistoryDays &&
+        (activePriceHistoryRequest || days === loadedPriceHistory?.days)){
         return;
     }
 
@@ -311,7 +344,19 @@ document.addEventListener("click", (event) => {
     } catch(error) {}
 
     loadPriceHistory();
-})
+});
+
+document.addEventListener("change", (event) => {
+    const toggle = event.target.closest("#median-toggle");
+
+    if (!toggle || !loadedPriceHistory || activePriceHistoryRequest) {
+        return;
+    }
+
+    priceHistoryView = toggle.checked ? "median" : "sales";
+
+    updatePriceChart(loadedPriceHistory, true);
+});
 
 async function toggleHistory(button) {
     const saleHistory = button.closest(".sale-history-section");
@@ -392,6 +437,11 @@ function setPriceHistoryLoading(chartSection, loading, message = "") {
     chartSection.classList.toggle("is-loading", loading);
 
     const status = chartSection.querySelector(".chart-status");
+    const medianToggle = chartSection.querySelector("#median-toggle");
+
+    if (medianToggle) {
+        medianToggle.disabled = loading || loadedPriceHistory === null;
+    }
 
     if (status) {
         status.textContent = message;
@@ -404,7 +454,7 @@ function setPriceHistoryLoading(chartSection, loading, message = "") {
 
 async function loadPriceHistory() {
     const days = selectedPriceHistoryDays;
-    loadedPriceHistoryDays = null;
+    loadedPriceHistory = null;
 
     // Cancel any previous price-history request before starting a new one
     if(activePriceHistoryRequest){
@@ -460,7 +510,7 @@ async function loadPriceHistory() {
         }
         
         if(!Array.isArray(sales)) {
-            throw new Error("Invalid price history response")
+            throw new Error("Invalid price history response");
         }
 
         const chartStart = performance.now();
@@ -468,8 +518,14 @@ async function loadPriceHistory() {
         // uses spread operator to make a copy of the sales array to sort by time (js sort() modifies original array)
         const sortedSales = [...sales].sort((a, b) => a.timestamp - b.timestamp);
 
-        updatePriceChart(sortedSales, days);
-        loadedPriceHistoryDays = days;
+        const history = {
+            sales: sortedSales,
+            days: days,
+            endTime: Date.now()
+        };
+
+        updatePriceChart(history);
+        loadedPriceHistory = history;
 
         console.log(`Chart update took ${(performance.now() - chartStart).toFixed(2)} ms`);
 
@@ -480,7 +536,7 @@ async function loadPriceHistory() {
             const dateOptions = {
                 month: "short",
                 day: "numeric"
-            }
+            };
 
             const firstSale = earliestDate.toLocaleDateString("en-US", dateOptions);
             const lastSale = latestDate.toLocaleDateString("en-US", dateOptions);
@@ -519,33 +575,48 @@ async function loadPriceHistory() {
     }
 }
 
-function updatePriceChart(sales, days) {
+function updatePriceChart({sales, days, endTime}, viewChanged = false) {
     const chart = window.Chart.getChart("sale-price-chart");
 
     if (!chart) {
         return;
     }
 
-    // change some features to maintain performance in high volume charts
-    const isLargeDataset = sales.length > 10000;
+    const rangeStart = endTime - days * MILLISECONDS_PER_DAY;
+
+    const isMedianView = priceHistoryView === "median";
+
+    const points = isMedianView
+        ? getDailyMedianPoints(sales, rangeStart)
+        : sales.map(sale => ({
+            x: sale.timestamp * 1000,
+            y: sale.pricePerUnit,
+            quantity: sale.quantity
+        }));
+
+    const isLargeDataset = points.length > 10000;
     const previousCount = chart.data.datasets[0].data.length;
+
+    if (viewChanged) {
+        chart.stop();
+    }
 
     chart.options.animation = isLargeDataset ? false : {};
     chart.data.datasets[0].pointRadius = isLargeDataset ? 0 : 3;
     chart.data.datasets[0].pointHitRadius = isLargeDataset ? 4 : 1;
 
-    chart.data.datasets[0].data = sales.map(sale => ({
-        x: sale.timestamp * 1000,
-        y: sale.pricePerUnit,
-        quantity: sale.quantity
-    }));
+    chart.data.datasets[0].label = isMedianView
+        ? "Daily Median Price (Gil)"
+        : "Sale Price (Gil)";
 
-    const xAxis = chart.options.scales.x;
-    const millisecondsPerDay = 24 * 60 * 60 * 1000;
-    const now = Date.now();
+    chart.data.datasets[0].data = points;
 
-    xAxis.min = now - days * millisecondsPerDay;
-    xAxis.max = now;
+    if (!viewChanged) {
+        const xAxis = chart.options.scales.x;
+
+        xAxis.min = rangeStart;
+        xAxis.max = endTime;
+    }
 
     chart.options.scales.y.ticks.display = sales.length > 0;
 
@@ -553,9 +624,9 @@ function updatePriceChart(sales, days) {
 
     let updateMode = "rollout";
 
-    if (isLargeDataset) {
+    if (isLargeDataset || viewChanged) {
         updateMode = "none";
-    } else if (previousCount > 0 && sales.length > previousCount) {
+    } else if (previousCount > 0 && points.length > previousCount) {
         updateMode = "expand";
     }
 
@@ -588,6 +659,48 @@ function updatePriceChart(sales, days) {
         label: tick.label,
         date: new Date(tick.value).toLocaleString()
     })));
+}
+
+function getDailyMedianPoints(sales, rangeStart) {
+    const dailySales = new Map();
+
+    for(const sale of sales) {
+        const date = new Date (sale.timestamp * 1000);
+        const day = date.setHours(0, 0, 0, 0);
+
+        if(!dailySales.has(day)) {
+            dailySales.set(day, {
+                prices: [],
+                quantity: 0
+            });
+        }
+
+        const bucket = dailySales.get(day);
+
+        bucket.prices.push(sale.pricePerUnit);
+        bucket.quantity += sale.quantity;
+    }
+
+    const points = [];
+
+    for(const [day, bucket] of dailySales) {
+        const prices = bucket.prices.sort((a, b) => a -  b);
+        const middle = Math.floor(prices.length / 2);
+
+        const median = prices.length % 2 === 0
+            ? (prices[middle - 1] + prices[middle]) / 2
+            : prices[middle];
+
+        points.push({
+            x: Math.max(day, rangeStart),
+            y: median,
+            day: day,
+            quantity: bucket.quantity,
+            saleCount: prices.length
+        });
+    }
+
+    return points;
 }
 
 window.addEventListener("popstate", (event) => {
