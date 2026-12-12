@@ -630,6 +630,10 @@ function updatePriceChart({sales, days, endTime}, viewChanged = false) {
         updateMode = "expand";
     }
 
+    if(viewChanged) { // force update point options
+        chart.data.datasets[0] = {...chart.data.datasets[0]};
+    }
+
     chart.update(updateMode);
 
     console.log(`Chart.js update took ${(performance.now() - renderStart).toFixed(2)} ms`);
