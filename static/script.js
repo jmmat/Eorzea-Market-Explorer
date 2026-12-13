@@ -137,6 +137,38 @@ async function loadMarket(url, addHistory = true) {
     }
 }
 
+const crosshairPlugin = {
+    id: "crosshair",
+
+    afterDatasetsDraw(chart) {
+        const activePoint = chart.tooltip?.getActiveElements()[0];
+
+        if (!activePoint) {
+            return;
+        }
+
+        const { ctx, chartArea } = chart;
+        const x = activePoint.element.x;
+
+        if (x < chartArea.left || x > chartArea.right) {
+            return;
+        }
+
+        ctx.save();
+
+        ctx.beginPath();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = "rgba(168, 181, 201, 0.6)";
+        ctx.lineWidth = 1;
+
+        ctx.moveTo(x, chartArea.top);
+        ctx.lineTo(x, chartArea.bottom);
+
+        ctx.stroke();
+        ctx.restore();
+    }
+};
+
 function initPriceChart() {
     const canvas = document.getElementById("sale-price-chart");
 
@@ -186,7 +218,7 @@ function initPriceChart() {
                         (i - previousPointCount + 1) * spacing;
                 }
             }
-        }],
+        }, crosshairPlugin],
         data: {
             datasets: [{
                 label: "Sale Price (Gil)",
@@ -196,6 +228,11 @@ function initPriceChart() {
             }]
         },
         options: {
+            interaction: {
+                mode: "index",
+                axis: "x",
+                intersect: false
+            },
             plugins: {
                 transitions: {
                     rollout: {
