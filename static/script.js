@@ -183,7 +183,7 @@ function initPriceChart() {
         medianToggle.disabled = true;
     }
 
-    let previousPointCount = 0;
+    let previousPointCounts = [];
 
     new Chart(canvas, {
         type: "line",
@@ -192,11 +192,14 @@ function initPriceChart() {
 
             beforeUpdate(chart, args) {
                 if (args.mode === "expand") {
-                    previousPointCount = chart.getDatasetMeta(0).data.length;
+                    previousPointCounts = chart.data.datasets.map((_, index) =>
+                        chart.getDatasetMeta(index).data.length
+                    );
                 }
             },
 
             beforeDatasetUpdate(chart, args) {
+                const previousPointCount = previousPointCounts[args.index] ?? 0;
                 if (args.mode !== "expand" || previousPointCount === 0) {
                     return;
                 }
@@ -221,6 +224,7 @@ function initPriceChart() {
         }, crosshairPlugin],
         data: {
             datasets: [{
+                quality: "NQ",
                 label: "Sale Price (Gil)",
                 data: [],
                 borderColor: "#58c8f5",
@@ -229,7 +233,7 @@ function initPriceChart() {
         },
         options: {
             interaction: {
-                mode: "index",
+                mode: "nearest",
                 axis: "x",
                 intersect: false
             },
@@ -259,6 +263,7 @@ function initPriceChart() {
                     }
                 },
                 tooltip: {
+                    filter: (item, index, items) => item.raw.x === items[0].raw.x,
                     callbacks: {
                         title: function(contexts) {
                             const point = contexts[0]?.raw;
@@ -557,6 +562,7 @@ async function loadPriceHistory() {
 
         const history = {
             sales: sortedSales,
+            qualityGroups: getQualityGroups(sortedSales),
             days: days,
             endTime: Date.now()
         };
@@ -612,7 +618,30 @@ async function loadPriceHistory() {
     }
 }
 
-function updatePriceChart({sales, days, endTime}, viewChanged = false) {
+function getQualityGroups(sales) {
+     // Avoid splitting the array if no HQ sales were recorded.
+    if (!sales.some(sale => sale.hq === true)) {
+        return [{ quality: "NQ", sales }];
+    }
+
+    const nqSales = [];
+    const hqSales = [];
+
+    for (const sale of sales) {
+        (sale.hq === true ? hqSales : nqSales).push(sale);
+    }
+
+    const groups = [];
+
+    if (nqSales.length > 0) {
+        groups.push({ quality: "NQ", sales: nqSales });
+    }
+
+    groups.push({ quality: "HQ", sales: hqSales });
+    return groups;
+}
+
+function updatePriceChart({sales, qualityGroups, days, endTime}, viewChanged = false) {
     const chart = window.Chart.getChart("sale-price-chart");
 
     if (!chart) {
@@ -623,30 +652,73 @@ function updatePriceChart({sales, days, endTime}, viewChanged = false) {
 
     const isMedianView = priceHistoryView === "median";
 
-    const points = isMedianView
-        ? getDailyMedianPoints(sales, rangeStart)
-        : sales.map(sale => ({
-            x: sale.timestamp * 1000,
-            y: sale.pricePerUnit,
-            quantity: sale.quantity
-        }));
+    const series = qualityGroups.map(group => ({
+        quality: group.quality,
+        points: isMedianView
+            ? getDailyMedianPoints(group.sales, rangeStart)
+            : group.sales.map(sale => ({
+                x: sale.timestamp * 1000,
+                y: sale.pricePerUnit,
+                quantity: sale.quantity
+            }))
+    }));
 
-    const isLargeDataset = points.length > 10000;
-    const previousCount = chart.data.datasets[0].data.length;
+    const pointCount = series.reduce((total, group) =>
+        total + group.points.length, 0);
 
-    if (viewChanged) {
+    const isLargeDataset = pointCount > 10000;
+    const pointRadius = isLargeDataset ? 0 : 3;
+    const hasHQ = qualityGroups.some(group => group.quality === "HQ");
+    const previousDatasets = chart.data.datasets;
+
+    let expanding = false;
+
+    // Clear stale hover references before replacing datasets.
+    chart.setActiveElements([]);
+    chart.tooltip?.setActiveElements([], { x: 0, y: 0 });
+
+    if (viewChanged || isLargeDataset) {
         chart.stop();
     }
 
     chart.options.animation = isLargeDataset ? false : {};
-    chart.data.datasets[0].pointRadius = isLargeDataset ? 0 : 3;
-    chart.data.datasets[0].pointHitRadius = isLargeDataset ? 4 : 1;
 
-    chart.data.datasets[0].label = isMedianView
-        ? "Daily Median Price (Gil)"
-        : "Sale Price (Gil)";
+    chart.data.datasets = series.map(({ quality, points }) => {
+        const previousIndex = previousDatasets.findIndex(
+            dataset => dataset.quality === quality
+        );
 
-    chart.data.datasets[0].data = points;
+        const previous = previousDatasets[previousIndex];
+
+        const recreate = !previous || viewChanged ||
+            (previous.pointRadius !== undefined &&
+            previous.pointRadius !== pointRadius);
+
+        if (!recreate && previous.data.length > 0 &&
+            points.length > previous.data.length) {
+            expanding = true;
+        }
+
+        const dataset = recreate ? {
+            quality,
+            borderColor: quality === "HQ" ? "#d6b36a" : "#58c8f5",
+            clip: 6,
+            hidden: previous
+                ? !chart.isDatasetVisible(previousIndex)
+                : false
+        } : previous;
+
+        const label = isMedianView
+            ? "Daily Median Price (Gil)"
+            : "Sale Price (Gil)";
+
+        dataset.label = hasHQ ? `${quality} ${label}` : label;
+        dataset.pointRadius = pointRadius;
+        dataset.pointHitRadius = isLargeDataset ? 4 : 1;
+        dataset.data = points;
+
+        return dataset;
+    });
 
     if (!viewChanged) {
         const xAxis = chart.options.scales.x;
@@ -663,12 +735,8 @@ function updatePriceChart({sales, days, endTime}, viewChanged = false) {
 
     if (isLargeDataset || viewChanged) {
         updateMode = "none";
-    } else if (previousCount > 0 && points.length > previousCount) {
+    } else if (expanding) {
         updateMode = "expand";
-    }
-
-    if(viewChanged) { // force update point options
-        chart.data.datasets[0] = {...chart.data.datasets[0]};
     }
 
     chart.update(updateMode);
