@@ -137,6 +137,41 @@ async function loadMarket(url, addHistory = true) {
     }
 }
 
+Chart.Interaction.modes.cursorFirst = function(
+    chart, event, options, useFinalPosition
+) {
+    const modes = Chart.Interaction.modes;
+
+    const hits = modes.point(
+        chart, event, options, useFinalPosition
+    );
+
+    if (hits.length > 0) {
+        let closest = hits[0];
+        let minDistance = Infinity;
+
+        for (const hit of hits) {
+            const { x, y } = hit.element.getCenterPoint(useFinalPosition);
+
+            const distance = Math.hypot(
+                event.x - x,
+                event.y - y
+            );
+
+            if (distance < minDistance) {
+                closest = hit;
+                minDistance = distance;
+            }
+        }
+
+        return [closest];
+    }
+
+    return modes.nearest(
+        chart, event, options, useFinalPosition
+    );
+};
+
 const crosshairPlugin = {
     id: "crosshair",
 
@@ -233,7 +268,7 @@ function initPriceChart() {
         },
         options: {
             interaction: {
-                mode: "nearest",
+                mode: "cursorFirst",
                 axis: "x",
                 intersect: false
             },
