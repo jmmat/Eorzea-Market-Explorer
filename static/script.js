@@ -315,8 +315,8 @@ function initPriceChart() {
             }]
         },
         options: {
+            events: usesTouchTooltips ? ["click"] : Chart.defaults.events,
             interaction: {
-                events: usesTouchTooltips ? ["click"] : Chart.defaults.events,
                 mode: "cursorFirst",
                 axis: "x",
                 intersect: false
