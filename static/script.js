@@ -172,8 +172,56 @@ Chart.Interaction.modes.cursorFirst = function(
     );
 };
 
+
+const usesTouchTooltips = window.matchMedia(
+    "(hover: none) and (pointer: coarse)"
+).matches;
+
 const crosshairPlugin = {
     id: "crosshair",
+
+    beforeEvent(chart, args) {
+        const event = args.event;
+
+        if (!usesTouchTooltips || event.type !== "click" || args.replay) {
+            return;
+        }
+
+        const tooltip = chart.tooltip;
+        const active = tooltip.getActiveElements();
+
+        if (active.length === 0) {
+            return;
+        }
+
+        const insideTooltip =
+            event.x >= tooltip.x &&
+            event.x <= tooltip.x + tooltip.width &&
+            event.y >= tooltip.y &&
+            event.y <= tooltip.y + tooltip.height;
+
+        const selected = args.inChartArea
+            ? chart.getElementsAtEventForMode(
+                event, "cursorFirst", chart.options.interaction, false
+            )
+            : [];
+
+        const sameSelection =
+            selected.length === active.length &&
+            selected.every((point, index) =>
+                point.index === active[index].index &&
+                point.datasetIndex === active[index].datasetIndex
+            );
+
+        if (insideTooltip || sameSelection) {
+            chart.setActiveElements([]);
+            tooltip.setActiveElements([], { x: event.x, y: event.y });
+
+            chart.render();
+
+            return false;
+        }
+    },
 
     afterDatasetsDraw(chart) {
         const activePoint = chart.tooltip?.getActiveElements()[0];
@@ -268,6 +316,7 @@ function initPriceChart() {
         },
         options: {
             interaction: {
+                events: usesTouchTooltips ? ["click"] : Chart.defaults.events,
                 mode: "cursorFirst",
                 axis: "x",
                 intersect: false
