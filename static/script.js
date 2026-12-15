@@ -343,6 +343,9 @@ function initPriceChart() {
                         wheel: {
                             enabled: true
                         },
+                        pinch: {
+                            enabled: true
+                        },
                         mode: "x"
                     }
                 },
