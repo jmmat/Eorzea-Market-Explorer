@@ -753,7 +753,7 @@ function updatePriceChart({sales, qualityGroups, days, endTime}, viewChanged = f
     const pointCount = series.reduce((total, group) =>
         total + group.points.length, 0);
 
-    const isLargeDataset = pointCount > 10000;
+    const isLargeDataset = pointCount > 3500;
     const pointRadius = isLargeDataset ? 0 : 3;
     const hasHQ = qualityGroups.some(group => group.quality === "HQ");
     const previousDatasets = chart.data.datasets;
