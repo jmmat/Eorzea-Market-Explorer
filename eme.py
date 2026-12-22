@@ -290,7 +290,6 @@ def search():
 def expand_results():
     searched_item_id = request.args["item_id"]
     searched_world = request.args["world"]
-    print("Flask received the request!")
     try:
         start = perf_counter()
         expanded_search = requests.get(f"https://universalis.app/api/v2/{searched_world}/{searched_item_id}", params={"entries": 20}, timeout=10)
@@ -298,7 +297,7 @@ def expand_results():
     except requests.exceptions.Timeout:
         return jsonify({
             "timeout": True,
-        })
+        }), 504
 
     
     print("Status: ", expanded_search.status_code)
@@ -307,7 +306,7 @@ def expand_results():
         return jsonify({
             "error": True,
             "status_code": expanded_search.status_code
-        })
+        }), 502
     
     expanded_search = expanded_search.json()
     

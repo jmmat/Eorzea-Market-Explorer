@@ -513,18 +513,21 @@ async function toggleHistory(button) {
     errorMessage.textContent = "";
     try {
         const response = await fetch(`/expand-results?${query}`);
+        const data = await response.json().catch(() => null);
+
+        if (data?.timeout) {
+            throw new Error("Server timed out. Try again in a moment.");
+        }
+
+        if (data?.error) {
+            throw new Error(`Unable to retrieve results. Status ${data.status_code}.`);
+        }
+
         if (!response.ok) {
             throw new Error(`Server returned status ${response.status}.`);
         }
-        const data = await response.json();
 
-        if (data.timeout) {
-            throw new Error("Server timed out. Try again in a moment.");
-        }
-        if (data.error) {
-            throw new Error(`Unable to retrieve results. Status ${data.status_code}.`);
-        }
-        if (!Array.isArray(data.recentHistory)) {
+        if (!Array.isArray(data?.recentHistory)) {
             throw new Error("Invalid sale history response.");
         }
 
