@@ -560,16 +560,8 @@ async function toggleHistory(button) {
         const response = await fetch(`/expand-results?${query}`);
         const data = await response.json().catch(() => null);
 
-        if (data?.timeout) {
-            throw new Error("Server timed out. Try again in a moment.");
-        }
-
-        if (data?.error) {
-            throw new Error(`Unable to retrieve results. Status ${data.status_code}.`);
-        }
-
         if (!response.ok) {
-            throw new Error(`Server returned status ${response.status}.`);
+            throw new Error(data?.error ?? `Server returned status ${response.status}.`);
         }
 
         if (!Array.isArray(data?.recentHistory)) {

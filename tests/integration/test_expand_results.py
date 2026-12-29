@@ -1,5 +1,5 @@
 from unittest.mock import patch
-from requests.exceptions import Timeout
+from requests.exceptions import Timeout, ConnectionError, JSONDecodeError
 import pytest
 
 def test_expand_results_timeout(client, eme_module):
@@ -9,7 +9,53 @@ def test_expand_results_timeout(client, eme_module):
         response = client.get("/expand-results?item_id=5121&world=Primal")
         
         assert response.status_code == 504
-        assert response.get_json() == {"timeout": True}
+        assert response.get_json() == {
+            "error": "Server timed out. Try again in a moment."
+        }
+        
+def test_expand_results_connection_error(client, eme_module):
+    with patch.object(eme_module.requests, "get") as mock_api:
+        mock_api.side_effect = ConnectionError()
+
+        response = client.get("/expand-results?item_id=5121&world=Primal")
+
+        assert response.status_code == 502
+        assert response.get_json() == {
+            "error": "Could not retrieve sale history."
+        }
+        
+def test_expand_results_invalid_json(client, eme_module):
+    with patch.object(eme_module.requests, "get") as mock_api:
+        mock_api.return_value.status_code = 200
+        mock_api.return_value.json.side_effect = JSONDecodeError(
+            "Invalid JSON", "", 0
+        )
+
+        response = client.get("/expand-results?item_id=5121&world=Primal")
+
+        assert response.status_code == 502
+        assert response.get_json() == {
+            "error": "Invalid sale history response."
+        }
+        
+@pytest.mark.parametrize("invalid_data", [
+    {},
+    None,
+    {"recentHistory": None},
+    {"recentHistory": {}},
+    {"recentHistory": [{}]}
+])
+def test_expand_results_invalid_data(client, eme_module, invalid_data):
+    with patch.object(eme_module.requests, "get") as mock_api:
+        mock_api.return_value.status_code = 200
+        mock_api.return_value.json.return_value = invalid_data
+
+        response = client.get("/expand-results?item_id=5121&world=Primal")
+
+        assert response.status_code == 502
+        assert response.get_json() == {
+            "error": "Invalid sale history response."
+        }
     
 @pytest.mark.parametrize("status_code", [404, 429, 502])
 def test_expand_results_api_error(client, eme_module, status_code):
@@ -22,7 +68,7 @@ def test_expand_results_api_error(client, eme_module, status_code):
 
         assert response.status_code == 502
         assert response.get_json() == {
-            "error": True,
+            "error": f"Unable to retrieve results. Status {status_code}.",
             "status_code": status_code
         }
 
