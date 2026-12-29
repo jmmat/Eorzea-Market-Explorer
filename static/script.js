@@ -15,6 +15,26 @@ let loadedPriceHistory = null;
 let priceHistoryView = "median";
 const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
+function formatSaleHistoryTimes(root = document) {
+    root.querySelectorAll("td[data-timestamp]").forEach(cell => {
+        const timestamp = cell.dataset.timestamp;
+        const date = new Date(Number(timestamp) * 1000);
+
+        if (!timestamp || Number.isNaN(date.getTime())) {
+            return;
+        }
+
+        cell.textContent = date.toLocaleString("en-US", {
+            month: "2-digit",
+            day: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: true
+        });
+    });
+}
+
 function getSavedPriceHistoryDays(){
     try {
         const savedPriceHistoryPeriod = Number(
@@ -80,7 +100,9 @@ function replaceMarket(market) {
 
     window.Chart.getChart("sale-price-chart")?.destroy();
 
-    currentMarket.replaceWith(market); 
+    currentMarket.replaceWith(market);
+
+    formatSaleHistoryTimes(market);
     initPriceChart();
     loadPriceHistory();
 }
@@ -544,13 +566,21 @@ async function toggleHistory(button) {
         for (const purchase of data.recentHistory.slice(originalRowCount)) {
             const row = document.createElement("tr");
             row.classList.add("expanded-row");
+
             for (const field of fields) {
                 const cell = document.createElement("td");
-                cell.textContent = purchase[field] ?? ""; // Fill the cell with the value, or leave it empty if null or undefined
+
+                if (field === "timestamp") {
+                    cell.dataset.timestamp = purchase[field] ?? "";
+                } else {
+                    cell.textContent = purchase[field] ?? "";
+                }
+
                 row.appendChild(cell);
             }
             saleHistoryBody.appendChild(row);
         }
+        formatSaleHistoryTimes(saleHistoryBody);
         button.textContent = "▲ Collapse Results";
         button.dataset.expanded = "true";
     } catch (error) {
@@ -917,5 +947,6 @@ window.addEventListener("popstate", (event) => {
     }
 });
 
+formatSaleHistoryTimes();
 initPriceChart();
 loadPriceHistory();

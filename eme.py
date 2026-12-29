@@ -1,6 +1,5 @@
 from flask import Flask, render_template, request, jsonify
 from datetime import datetime
-from zoneinfo import ZoneInfo
 from statistics import median
 import requests
 import random
@@ -80,10 +79,6 @@ except (requests.RequestException, ValueError) as error:
     print(f"Could not load marketable items: {error}")
 
 
-
-def format_time(entries):
-    for entry in entries:
-        entry["timestamp"] = datetime.fromtimestamp(entry["timestamp"], ZoneInfo("America/New_York")).strftime("%m/%d/%Y  %I:%M %p")
 
 def format_hq(entries):
     for entry in entries:
@@ -203,7 +198,6 @@ def get_market_data(item_id, world):
         
         format_hq(item_recent_history)
         format_hq(item_current_listings)
-        format_time(item_recent_history)
 
         return {
             "searched_item": item_data["fields"]["Name"],
@@ -311,7 +305,6 @@ def expand_results():
     expanded_search = expanded_search.json()
     
     format_hq(expanded_search["recentHistory"])
-    format_time(expanded_search["recentHistory"])
         
     
     return jsonify(expanded_search)

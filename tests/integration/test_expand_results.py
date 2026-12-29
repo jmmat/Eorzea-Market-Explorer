@@ -53,7 +53,7 @@ def test_expand_results_success(client, eme_module):
                     "pricePerUnit": 70,
                     "quantity": 99,
                     "hq": "HQ",
-                    "timestamp": "01/15/2026  01:30 PM"
+                    "timestamp": 1768501800
                 }
             ]
         }

@@ -55,7 +55,7 @@ def test_get_market_data_success(eme_module, market_responses):
             "item_recent_history": [
                 {
                     "hq": "NQ",
-                    "timestamp": "01/15/2026  01:30 PM",
+                    "timestamp": 1768501800,
                     "pricePerUnit": 70,
                     "quantity": 99
                 }

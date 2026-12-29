@@ -182,7 +182,7 @@
                                                         <td>{{purchase["pricePerUnit"]}}</td>
                                                         <td>{{purchase["quantity"]}}</td>
                                                         <td>{{purchase["hq"]}}</td>
-                                                        <td>{{purchase["timestamp"]}}</td>
+                                                        <td data-timestamp="{{purchase['timestamp']}}"></td>
                                                         <td>{{purchase["buyerName"]}}</td>
                                                         {% if searched_world in ["Primal", "Aether", "Crystal", "Dynamis"] %}
                                                             <td>{{purchase["worldName"]}}</td>
