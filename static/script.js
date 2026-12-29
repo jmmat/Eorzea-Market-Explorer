@@ -428,6 +428,7 @@ function initPriceChart() {
                     ticks: {
                         sampleSize: 50,
                         autoSkip: true,
+                        autoSkipPadding: 12,
                         maxTicksLimit: 10,
                         maxRotation: 0
                     }
