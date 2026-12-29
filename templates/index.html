@@ -124,42 +124,44 @@
                             {% if not item_current_listings %}
                                 <p class="no-results-message">No current listings found.</p>
                             {% else %}
-                                <div class="table-scroll">
-                                    <table>
-                                        <thead>
-                                            <tr>
-                                                <th>Price</th>
-                                                <th>Quantity</th>
-                                                <th>HQ</th>
-                                                <th>Seller Name</th>
-                                                {% if searched_world in ["Primal", "Aether", "Crystal", "Dynamis"] %}
-                                                    <th>World</th>
-                                                {% endif %}
-                                            </tr>
-                                        </thead>
-                                        <tbody>
-                                            {% for listing in item_current_listings %}
-                                            <tr {% if loop.index > 5 %}class="extra-listing" hidden{% endif %}>
-                                                <td>{{listing["pricePerUnit"]}}</td>
-                                                <td>{{listing["quantity"]}}</td>
-                                                <td>{{listing["hq"]}}</td>
-                                                <td>{{listing["retainerName"]}}</td>
-                                                {% if searched_world in ["Primal", "Aether", "Crystal", "Dynamis"] %}
-                                                    <td>{{listing["worldName"]}}</td>
-                                                {% endif %}
-                                            </tr>
-                                            {% endfor %}
-                                        </tbody>
-                                    </table>
+                                <div class="current-listings-content">
+                                    <div class="table-scroll">
+                                        <table>
+                                            <thead>
+                                                <tr>
+                                                    <th>Price</th>
+                                                    <th>Quantity</th>
+                                                    <th>HQ</th>
+                                                    <th>Seller Name</th>
+                                                    {% if searched_world in ["Primal", "Aether", "Crystal", "Dynamis"] %}
+                                                        <th>World</th>
+                                                    {% endif %}
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {% for listing in item_current_listings %}
+                                                <tr {% if loop.index > 5 %}class="extra-listing" hidden{% endif %}>
+                                                    <td>{{listing["pricePerUnit"]}}</td>
+                                                    <td>{{listing["quantity"]}}</td>
+                                                    <td>{{listing["hq"]}}</td>
+                                                    <td>{{listing["retainerName"]}}</td>
+                                                    {% if searched_world in ["Primal", "Aether", "Crystal", "Dynamis"] %}
+                                                        <td>{{listing["worldName"]}}</td>
+                                                    {% endif %}
+                                                </tr>
+                                                {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                    {% if item_current_listings | length > 5 %}
+                                        <button type="button"
+                                                id="expand-listing-results"
+                                                class="expand-results-button"
+                                                aria-expanded="false">
+                                            ▼ Expand Results
+                                        </button>
+                                    {% endif %}
                                 </div>
-                                {% if item_current_listings | length > 5 %}
-                                    <button type="button"
-                                            id="expand-listing-results"
-                                            class="expand-results-button"
-                                            aria-expanded="false">
-                                        ▼ Expand Results
-                                    </button>
-                                {% endif %}
                             {% endif %}
                         </div>
 

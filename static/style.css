@@ -323,7 +323,7 @@ th {
   min-width: 0;
 }
 
-.sale-history-content {
+.sale-history-content, .current-listings-content {
   display: flex;
   flex-direction: column;
 }
@@ -516,6 +516,8 @@ th {
   }
 }
 
+
+
 @media (prefers-reduced-motion: reduce) {
   .market-trends.is-loading .chart-status::before {
     animation: none;
@@ -528,7 +530,7 @@ th {
   }
 
   .table-scroll table {
-    width: auto;
+    width: 100%;
     margin: 0 auto;
   }
 
@@ -555,8 +557,8 @@ th {
     align-self: center;
   }
 
-  .sale-history-content {
-    width: max-content;
+  .sale-history-content, .current-listings-content {
+    width: 92.5%;
     max-width: 100%;
     align-self: center;
   }
