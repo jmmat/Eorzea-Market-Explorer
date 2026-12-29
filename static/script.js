@@ -468,6 +468,13 @@ document.addEventListener("click", (event) => {
         event.preventDefault(); // Allow Javascript to handle the button click instead of the default action
         toggleHistory(expandButton);
     }
+
+    const expandListingsButton = event.target.closest("#expand-listing-results");
+
+    if (expandListingsButton) {
+        event.preventDefault();
+        toggleListings(expandListingsButton);
+    }
 });
 
 document.addEventListener("click", (event) => {
@@ -508,6 +515,21 @@ document.addEventListener("change", (event) => {
 
     updatePriceChart(loadedPriceHistory, true);
 });
+
+function toggleListings(button) {
+    const section = button.closest(".current-listings-section");
+    const willExpand = button.getAttribute("aria-expanded") !== "true";
+
+    section.querySelectorAll(".extra-listing").forEach(row => {
+        row.hidden = !willExpand;
+    });
+
+    button.setAttribute("aria-expanded", String(willExpand));
+
+    button.textContent = willExpand
+        ? "▲ Collapse Results"
+        : "▼ Expand Results";
+}
 
 async function toggleHistory(button) {
     const saleHistory = button.closest(".sale-history-section");

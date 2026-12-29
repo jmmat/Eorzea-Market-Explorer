@@ -139,7 +139,7 @@
                                         </thead>
                                         <tbody>
                                             {% for listing in item_current_listings %}
-                                            <tr>
+                                            <tr {% if loop.index > 5 %}class="extra-listing" hidden{% endif %}>
                                                 <td>{{listing["pricePerUnit"]}}</td>
                                                 <td>{{listing["quantity"]}}</td>
                                                 <td>{{listing["hq"]}}</td>
@@ -152,6 +152,14 @@
                                         </tbody>
                                     </table>
                                 </div>
+                                {% if item_current_listings | length > 5 %}
+                                    <button type="button"
+                                            id="expand-listing-results"
+                                            class="expand-results-button"
+                                            aria-expanded="false">
+                                        ▼ Expand Results
+                                    </button>
+                                {% endif %}
                             {% endif %}
                         </div>
 
@@ -192,7 +200,7 @@
                                             </tbody>
                                         </table>
                                     </div>
-                                    <button id="expand-history-results">▼ Expand Results</button>
+                                    <button id="expand-history-results" class="expand-results-button">▼ Expand Results</button>
                                     <p id="expanded-search-error-message"></p>
                                 </div>
                             {% endif %}

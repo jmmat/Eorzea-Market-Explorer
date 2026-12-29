@@ -361,7 +361,7 @@ th {
     color: var(--eme-text);
 }
 
-#submit-button, #expand-history-results, #random-item-button {
+#submit-button, .expand-results-button, #random-item-button {
     background-color: var(--eme-gold);
     color: var(--eme-navy);
     border: none;
@@ -373,7 +373,7 @@ th {
     width: 10rem;
 }
 
-#expand-history-results {
+.expand-results-button {
   font-family: 'Inter', sans-serif;
   font-size: 0.9rem;
   width: 100%;
@@ -388,7 +388,7 @@ th {
 
 }
 
-#submit-button:hover, #expand-history-results:hover, #random-item-button:hover {
+#submit-button:hover, .expand-results-button:hover, #random-item-button:hover {
     filter: brightness(1.1);
 }
 
@@ -415,12 +415,12 @@ th {
 
 #submit-button:disabled,
 #random-item-button:disabled,
-#expand-history-results:disabled {
+.expand-results-button:disabled {
   opacity: 0.65;
   cursor: wait;
 }
 
-#expand-history-results {
+.expand-results-button {
   align-self: center;
 }
 
@@ -561,7 +561,7 @@ th {
     align-self: center;
   }
 
-  #expand-history-results {
+  .expand-results-button {
     width: 100%;
     align-self: stretch;
   }
