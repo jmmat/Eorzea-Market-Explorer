@@ -414,8 +414,7 @@ th {
 }
 
 #submit-button:disabled,
-#random-item-button:disabled,
-.expand-results-button:disabled {
+#random-item-button:disabled {
   opacity: 0.65;
   cursor: wait;
 }

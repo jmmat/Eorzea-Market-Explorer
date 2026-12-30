@@ -87,6 +87,7 @@ def test_get_market_data_success(eme_module, market_responses):
             ),
             call(
                 "https://universalis.app/api/v2/Primal/5121",
+                params={"entries": 25},
                 timeout=10
             )
         ]

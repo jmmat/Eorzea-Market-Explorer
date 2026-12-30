@@ -458,23 +458,17 @@ document.addEventListener("submit", (event) => {
 
 document.addEventListener("click", (event) => {
     const randomButton = event.target.closest("#random-item-button");
+
     if (randomButton) {
-        event.preventDefault(); // Allow Javascript to handle the button click instead of the default action
+        event.preventDefault();
         loadMarket(new URL("/random", window.location.origin).href);
         return;
     }
 
-    const expandButton = event.target.closest("#expand-history-results");
+    const expandButton = event.target.closest(".expand-results-button");
+
     if (expandButton) {
-        event.preventDefault(); // Allow Javascript to handle the button click instead of the default action
-        toggleHistory(expandButton);
-    }
-
-    const expandListingsButton = event.target.closest("#expand-listing-results");
-
-    if (expandListingsButton) {
-        event.preventDefault();
-        toggleListings(expandListingsButton);
+        toggleResults(expandButton);
     }
 });
 
@@ -517,11 +511,11 @@ document.addEventListener("change", (event) => {
     updatePriceChart(loadedPriceHistory, true);
 });
 
-function toggleListings(button) {
-    const section = button.closest(".current-listings-section");
+function toggleResults(button) {
+    const section = button.closest(".expandable-results");
     const willExpand = button.getAttribute("aria-expanded") !== "true";
 
-    section.querySelectorAll(".extra-listing").forEach(row => {
+    section.querySelectorAll(".extra-row").forEach(row => {
         row.hidden = !willExpand;
     });
 
@@ -530,84 +524,6 @@ function toggleListings(button) {
     button.textContent = willExpand
         ? "▲ Collapse Results"
         : "▼ Expand Results";
-}
-
-async function toggleHistory(button) {
-    const saleHistory = button.closest(".sale-history-section");
-    const saleHistoryBody = saleHistory?.querySelector("#sale-history-body");
-    const errorMessage = saleHistory?.querySelector("#expanded-search-error-message");
-    if (!saleHistoryBody || !errorMessage || button.disabled) {
-        return;
-    }
-
-    if (button.dataset.expanded === "true") {
-        saleHistoryBody.querySelectorAll(".expanded-row").forEach(row => row.remove());
-        button.textContent = "▼ Expand Results";
-        button.dataset.expanded = "false";
-        errorMessage.textContent = "";
-        return;
-    }
-
-    const originalRowCount = saleHistoryBody.rows.length;
-    const query = new URLSearchParams({
-        item_id: saleHistory.dataset.itemId,
-        world: saleHistory.dataset.world
-    });
-
-    button.disabled = true;
-    errorMessage.textContent = "";
-    try {
-        const response = await fetch(`/expand-results?${query}`);
-        const data = await response.json().catch(() => null);
-
-        if (!response.ok) {
-            throw new Error(data?.error ?? `Server returned status ${response.status}.`);
-        }
-
-        if (!Array.isArray(data?.recentHistory)) {
-            throw new Error("Invalid sale history response.");
-        }
-
-        // Prevent updating old sale history if a new search has already finished
-        if (!saleHistory.isConnected) {
-            return;
-        }
-
-        const fields = ["pricePerUnit", "quantity", "hq", "timestamp", "buyerName"];
-        if (["Aether", "Primal", "Crystal", "Dynamis"].includes(saleHistory.dataset.world)) {
-            fields.push("worldName");
-        }
-
-        for (const purchase of data.recentHistory.slice(originalRowCount)) {
-            const row = document.createElement("tr");
-            row.classList.add("expanded-row");
-
-            for (const field of fields) {
-                const cell = document.createElement("td");
-
-                if (field === "timestamp") {
-                    cell.dataset.timestamp = purchase[field] ?? "";
-                } else {
-                    cell.textContent = purchase[field] ?? "";
-                }
-
-                row.appendChild(cell);
-            }
-            saleHistoryBody.appendChild(row);
-        }
-        formatSaleHistoryTimes(saleHistoryBody);
-        button.textContent = "▲ Collapse Results";
-        button.dataset.expanded = "true";
-    } catch (error) {
-        if (saleHistory.isConnected) {
-            errorMessage.textContent = error.message;
-        }
-        console.error("Expanded history request failed:", error);
-    } finally {
-        if (saleHistory.isConnected) {
-            button.disabled = false;
-        }
-    }
 }
 
 function setPriceHistoryLoading(chartSection, loading, message = "") {

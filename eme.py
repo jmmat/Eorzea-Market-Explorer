@@ -177,6 +177,7 @@ def get_market_data(item_id, world):
         start = perf_counter()
         universalis_response = requests.get(
             f"https://universalis.app/api/v2/{world}/{item_id}",
+            params={"entries": 25},
             timeout=10
         )
         print(f"Universalis request took {perf_counter() - start:.3f} seconds")
@@ -278,61 +279,6 @@ def search():
 
     return render_market_page(**result)
 
-
-@app.route("/expand-results")
-def expand_results():
-    searched_item_id = request.args["item_id"]
-    searched_world = request.args["world"]
-
-    try:
-        start = perf_counter()
-
-        response = requests.get(
-            f"https://universalis.app/api/v2/{searched_world}/{searched_item_id}",
-            params={"entries": 20},
-            timeout=10
-        )
-
-        print(f"Universalis request took {perf_counter() - start:.3f} seconds")
-
-        if response.status_code != 200:
-            print(f"Expanded history request failed: {response.status_code}")
-
-            return jsonify({
-                "error": f"Unable to retrieve results. Status {response.status_code}.",
-                "status_code": response.status_code
-            }), 502
-
-        expanded_search = response.json()
-        recent_history = expanded_search["recentHistory"]
-
-        if not isinstance(recent_history, list):
-            raise TypeError("recentHistory must be a list")
-
-        format_hq(recent_history)
-
-        return jsonify(expanded_search)
-
-    except requests.exceptions.Timeout as error:
-        print(f"Expanded history request timed out: {error}")
-
-        return jsonify({
-            "error": "Server timed out. Try again in a moment."
-        }), 504
-
-    except (requests.exceptions.JSONDecodeError, KeyError, TypeError) as error:
-        print(f"Unexpected expanded history data: {error}")
-
-        return jsonify({
-            "error": "Invalid sale history response."
-        }), 502
-
-    except requests.exceptions.RequestException as error:
-        print(f"Expanded history request failed: {error}")
-
-        return jsonify({
-            "error": "Could not retrieve sale history."
-        }), 502
 
 @app.route("/random")
 def random_item():

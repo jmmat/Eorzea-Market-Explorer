@@ -124,7 +124,7 @@
                             {% if not item_current_listings %}
                                 <p class="no-results-message">No current listings found.</p>
                             {% else %}
-                                <div class="current-listings-content">
+                                <div class="current-listings-content expandable-results">
                                     <div class="table-scroll">
                                         <table>
                                             <thead>
@@ -140,7 +140,7 @@
                                             </thead>
                                             <tbody>
                                                 {% for listing in item_current_listings %}
-                                                <tr {% if loop.index > 5 %}class="extra-listing" hidden{% endif %}>
+                                                <tr {% if loop.index > 5 %}class="extra-row" hidden{% endif %}>
                                                     <td>{{listing["pricePerUnit"]}}</td>
                                                     <td>{{listing["quantity"]}}</td>
                                                     <td>{{listing["hq"]}}</td>
@@ -170,7 +170,7 @@
                             {% if not item_recent_history %}
                                 <p class="no-results-message">No recent sale history found.</p>
                             {% else %}
-                                <div class="sale-history-content">
+                                <div class="sale-history-content expandable-results">
                                     <div class="table-scroll">
                                         <table>
                                             <thead>
@@ -188,7 +188,7 @@
 
                                             <tbody id="sale-history-body">
                                                 {% for purchase in item_recent_history %}
-                                                    <tr>
+                                                    <tr {% if loop.index > 5 %}class="extra-row" hidden{% endif %}>
                                                         <td>{{purchase["pricePerUnit"]}}</td>
                                                         <td>{{purchase["quantity"]}}</td>
                                                         <td>{{purchase["hq"]}}</td>
@@ -202,8 +202,14 @@
                                             </tbody>
                                         </table>
                                     </div>
-                                    <button id="expand-history-results" class="expand-results-button">▼ Expand Results</button>
-                                    <p id="expanded-search-error-message"></p>
+                                    {% if item_recent_history | length > 5 %}
+                                        <button type="button"
+                                                id="expand-history-results"
+                                                class="expand-results-button"
+                                                aria-expanded="false">
+                                            ▼ Expand Results
+                                        </button>
+                                    {% endif %}
                                 </div>
                             {% endif %}
                         </div>
