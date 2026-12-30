@@ -1,6 +1,5 @@
 from flask import Flask, render_template, request, jsonify
 from datetime import datetime
-from statistics import median
 import requests
 import random
 from time import perf_counter, time
