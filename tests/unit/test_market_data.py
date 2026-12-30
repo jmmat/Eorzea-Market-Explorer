@@ -35,9 +35,7 @@ def market_responses():
                 "pricePerUnit": 65
             }
         ],
-        "minPrice": 65,
-        "averagePrice": 72.456,
-        "regularSaleVelocity": 12.346
+        "minPrice": 65
     }
 
     return item, icon, market
@@ -67,9 +65,7 @@ def test_get_market_data_success(eme_module, market_responses):
                 }
             ],
             "item_id": 5121,
-            "cheapest_listing": 65,
-            "average_sale_price": 72.46,
-            "sales_per_day": 12.35
+            "cheapest_listing": 65
         }
 
         assert mock_api.call_args_list == [
@@ -111,20 +107,13 @@ def test_get_market_data_untradable(eme_module, market_responses):
 
         assert mock_api.call_count == 2
         
-@pytest.mark.parametrize("velocity, expected_velocity", [
-    (None, "---"),
-    (0, 0)
-])
-def test_get_market_data_empty(eme_module, market_responses,
-                               velocity, expected_velocity):
+def test_get_market_data_empty(eme_module, market_responses):
     item, icon, market = market_responses
 
     market.json.return_value = {
         "recentHistory": [],
         "listings": [],
         "minPrice": None,
-        "averagePrice": None,
-        "regularSaleVelocity": velocity
     }
 
     with patch.object(eme_module.requests, "get",
@@ -135,8 +124,6 @@ def test_get_market_data_empty(eme_module, market_responses,
         assert result["item_recent_history"] == []
         assert result["item_current_listings"] == []
         assert result["cheapest_listing"] == "---"
-        assert result["average_sale_price"] == "---"
-        assert result["sales_per_day"] == expected_velocity
         
 @pytest.mark.parametrize("status_code", [429, 502])
 def test_get_market_data_api_error(eme_module, market_responses,

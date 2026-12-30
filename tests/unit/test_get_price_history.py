@@ -122,30 +122,6 @@ def test_price_history_exact_limit(eme_module):
         assert result == entries
         assert mock_api.call_count == 2
         
-def test_price_history_exact_limit(eme_module):
-    entries = [
-        make_sale(START_TIMESTAMP - 10),
-        make_sale(START_TIMESTAMP - 20),
-        make_sale(START_TIMESTAMP - 30)
-    ]
-
-    pages = [
-        make_history_response(entries),
-        make_history_response([entries[-1]])
-    ]
-
-    with patch.object(eme_module.requests, "get",
-                      side_effect=pages) as mock_api:
-
-        result = eme_module.get_price_history(
-            5121, "Primal",
-            entry_limit=3,
-            start_timestamp=START_TIMESTAMP
-        )
-
-        assert result == entries
-        assert mock_api.call_count == 2
-        
 def test_price_history_default_timestamp(eme_module):
     with (
         patch.object(eme_module, "time",

@@ -562,6 +562,23 @@ async function loadPriceHistory() {
         return;
     }
 
+    const averagePriceElement =
+    document.getElementById("average-sale-price");
+
+    const transactionsElement =
+        document.getElementById("daily-transactions");
+
+    let averageSalePrice = "---";
+    let dailyTransactions = "---";
+
+    if (averagePriceElement) {
+        averagePriceElement.textContent = "Loading…";
+    }
+
+    if (transactionsElement) {
+        transactionsElement.textContent = "Loading…";
+    }
+
     document.querySelector(".chart-period-controls")
     ?.querySelectorAll(".period-button")
     .forEach(button => {
@@ -593,7 +610,8 @@ async function loadPriceHistory() {
         console.log("Price history response received.");
         const parseStart = performance.now();
 
-        const sales = await response.json();
+        const data = await response.json();
+        const sales = data?.sales;
 
         console.log(`Response parsing took ${(performance.now() - parseStart).toFixed(2)} ms`);
 
@@ -602,7 +620,11 @@ async function loadPriceHistory() {
             return;
         }
         
-        if(!Array.isArray(sales)) {
+        if (!Array.isArray(sales) ||
+            !Number.isFinite(data.transactions_per_day) ||
+            (data.average_sale_price !== null &&
+            !Number.isFinite(data.average_sale_price))) {
+
             throw new Error("Invalid price history response");
         }
 
@@ -620,6 +642,14 @@ async function loadPriceHistory() {
 
         updatePriceChart(history);
         loadedPriceHistory = history;
+
+        averageSalePrice = data.average_sale_price?.toLocaleString(
+            "en-US", { maximumFractionDigits: 2 }
+        ) ?? "---";
+
+        dailyTransactions = data.transactions_per_day.toLocaleString(
+            "en-US", { maximumFractionDigits: 2 }
+        );
 
         console.log(`Chart update took ${(performance.now() - chartStart).toFixed(2)} ms`);
 
@@ -663,8 +693,16 @@ async function loadPriceHistory() {
                     chartSection,
                     false,
                     statusMessage
-            );
-        }
+                );
+
+                if (averagePriceElement) {
+                    averagePriceElement.textContent = averageSalePrice;
+                }
+
+                if (transactionsElement) {
+                    transactionsElement.textContent = dailyTransactions;
+                }
+            }
         }
     }
 }
