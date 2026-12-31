@@ -105,7 +105,7 @@ def get_price_history(item_id, world, days=7, entry_limit=9999, start_timestamp=
                 "entriesWithin": cursor_timestamp - end_timestamp,   # how far back in time to retrieve sales in seconds
                 "entriesUntil": cursor_timestamp                     # ending point of that time range, defaults to current time
             },
-            timeout=90
+            timeout=180
         )
 
         print(f"Universalis price history request took {perf_counter() - start:.3f} seconds")
