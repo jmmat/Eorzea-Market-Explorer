@@ -5,6 +5,10 @@ from unittest.mock import patch
 from time import time
 
 @pytest.fixture(scope="session")
+def base_url(live_server):
+    return live_server
+
+@pytest.fixture(scope="session")
 def live_server(eme_module):
     server = make_server("127.0.0.1", 0, eme_module.app)
 
@@ -43,8 +47,6 @@ def mock_market_data(eme_module):
         "item_id": 5121,
         "item_icon_url": "/static/images/ffxivfavicon.png",
         "cheapest_listing": 65,
-        "average_sale_price": 75,
-        "sales_per_day": 1,
         "item_current_listings": [
             {
                 "pricePerUnit": 65,
@@ -58,10 +60,10 @@ def mock_market_data(eme_module):
             {
                 **sale,
                 "hq": "NQ",
-                "buyerName": "Test Buyer",
+                "buyerName": f"Test Buyer {index}",
                 "worldName": "Leviathan"
             }
-            for sale in sales
+            for index, sale in enumerate(sales, start=1)
         ]
     }
 
@@ -77,4 +79,4 @@ def mock_market_data(eme_module):
         mock_market.return_value = market_data
         mock_history.return_value = sales
 
-        yield
+        yield market_data
