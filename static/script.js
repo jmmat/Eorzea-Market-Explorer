@@ -662,12 +662,17 @@ async function loadPriceHistory() {
                 day: "numeric"
             };
 
+            if (earliestDate.getFullYear() !== latestDate.getFullYear()) {
+                dateOptions.year = "numeric";
+            }
+
             const firstSale = earliestDate.toLocaleDateString("en-US", dateOptions);
             const lastSale = latestDate.toLocaleDateString("en-US", dateOptions);
 
             const saleLabel = sales.length === 1 ? "sale" : "sales";
-
-            const dateRange = firstSale === lastSale ? firstSale : `${firstSale} - ${lastSale}`;
+            
+            const sameDay = earliestDate.toDateString() === latestDate.toDateString();
+            const dateRange = sameDay ? firstSale : `${firstSale} - ${lastSale}`;
 
             statusMessage = `Loaded ${sales.length.toLocaleString()} ${saleLabel} for the last ${days} days.` 
                 + `\nRecorded sales: ${dateRange}`;

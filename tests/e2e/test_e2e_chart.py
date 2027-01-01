@@ -117,12 +117,19 @@ def test_chart_period_selection(chart_page, days, mock_market_data):
     ]
 
     first_date, last_date = chart_page.evaluate("""
-        timestamps => timestamps.map(timestamp =>
-            new Date(timestamp * 1000).toLocaleDateString("en-US", {
+        timestamps => {
+            const dates = timestamps.map(timestamp => new Date(timestamp * 1000));
+            const options = {
                 month: "short",
                 day: "numeric"
-            })
-        )
+            };
+
+            if (dates[0].getFullYear() !== dates[1].getFullYear()) {
+                options.year = "numeric";
+            }
+
+            return dates.map(date => date.toLocaleDateString("en-US", options));
+        }
     """, [min(timestamps), max(timestamps)])
 
     expected_range = (
